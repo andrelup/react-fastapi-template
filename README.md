@@ -51,7 +51,7 @@ Cada subdirectorio (`backend/`, `frontend/`) tiene su propio `README.md` y `CLAU
 
 | Capa        | Tecnologías                                                              |
 | ----------- | ------------------------------------------------------------------------ |
-| Frontend    | React 18, TypeScript, Vite, TailwindCSS, React Router v6                 |
+| Frontend    | React 18, TypeScript, Vite, TailwindCSS, React Router v7                 |
 | Backend     | Python 3.12, FastAPI (async), SQLAlchemy 2.0, Alembic                    |
 | Base de datos | PostgreSQL 16                                                          |
 | Testing     | pytest / Vitest / Playwright (E2E)                                       |

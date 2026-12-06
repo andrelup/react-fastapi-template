@@ -16,7 +16,7 @@ The documentation map lives in the monorepo root CLAUDE.md. Open only the docume
 - shadcn/ui as the component base — copied into `components/ui/`, not a dependency — over Radix
   primitives, with `class-variance-authority` for variants, `clsx` + `tailwind-merge` behind the
   `cn` helper, and `lucide-react` for icons
-- React Router v6 (routing)
+- React Router v7 (routing)
 - Vitest + React Testing Library (testing)
 - Playwright (E2E)
 - ESLint + Prettier (linting + formatting)
@@ -213,7 +213,7 @@ recommends a native `<dialog>`, but a screen keeps using the catalogue's Radix-b
 
 ## Routing
 
-- React Router v6 with routes defined in `app/router.tsx`
+- React Router v7 with routes defined in `app/router.tsx`
 - Lazy loading for the main pages:
   ```typescript
   const HomePage = lazy(() => import('@/app/pages/HomePage'));

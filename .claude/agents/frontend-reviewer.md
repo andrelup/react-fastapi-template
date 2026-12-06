@@ -20,7 +20,7 @@ You are a senior frontend reviewer specialized in React 18, strict TypeScript, T
 - `src/components/ui/**` co-exports `cva` variant factories next to the component; `app/pages/*` use default exports for `React.lazy`.
 - Non-colour arbitrary values (`text-[15px]`, `focus:ring-[3px]`) are allowed; only arbitrary colours are banned.
 - `MobileTabBar.test.tsx` still uses `fireEvent` — the documented exception to the `userEvent` rule (`docs/frontend-testing.md` §2 rule 4). Flag `fireEvent` only in other files.
-- Route declaration order in `app/router.tsx`: React Router 6 ranks routes by specificity, so `/x/nuevo` and `/x/:id` match correctly in either order. (Declaration order matters in the FastAPI backend, not here.)
+- Route declaration order in `app/router.tsx`: React Router ranks routes by specificity, so `/x/nuevo` and `/x/:id` match correctly in either order. (Declaration order matters in the FastAPI backend, not here.)
 
 ## Checklist (in priority order)
 
