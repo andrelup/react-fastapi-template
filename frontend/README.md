@@ -11,7 +11,7 @@ El feature de autenticación (`features/auth/`) es la referencia de cómo se con
 - **Vite** (build + dev server)
 - **TailwindCSS** (estilos)
 - **shadcn/ui** como base de componentes — el código se copia al repositorio, no es una dependencia
-- **React Router v6** (routing)
+- **React Router v7** (routing)
 - **Vitest + React Testing Library** (unit testing)
 - **Playwright** (E2E)
 - **ESLint + Prettier** (linting + formatting)
@@ -139,7 +139,7 @@ usarlo. Los detalles están en
 
 ## Routing
 
-- React Router v6 con rutas en `app/router.tsx`.
+- React Router v7 con rutas en `app/router.tsx`.
 - Lazy loading para las páginas principales.
 - Rutas protegidas con el componente `ProtectedRoute` de `features/auth`.
 - Rutas restringidas por rol con `RoleRoute`, que exige sesión **y** rol (`allow={['admin']}`).

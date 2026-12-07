@@ -94,9 +94,11 @@ the branch visible, `--squash` collapses it into a single commit.
   in `backend/pyproject.toml` and `frontend/package.json`, are updated one at a
   time, each change reviewed. Indirect ones, such as the OS packages of the base
   images, are not tracked one by one: they only have to pass the vulnerability
-  scans. That is why the backend runtime stage runs `apt-get upgrade`: the
-  official Python image lags days behind Debian's security fixes, and Trivy
-  fails meanwhile. Do not turn it back into per-package `--only-upgrade` steps.
+  scans. That is why both runtime stages install every OS patch their
+  distribution has published: the backend's runs `apt-get upgrade` and the
+  frontend's runs `apk upgrade`. The official base images lag days behind
+  Debian's and Alpine's security fixes, and Trivy fails meanwhile. Do not turn
+  them back into per-package steps such as `--only-upgrade`.
   See `docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md`
 - The production images run as a non-root user and declare a `HEALTHCHECK`. The
   frontend keeps port 80 by granting the nginx binary `CAP_NET_BIND_SERVICE`

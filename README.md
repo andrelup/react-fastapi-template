@@ -51,7 +51,7 @@ Cada subdirectorio (`backend/`, `frontend/`) tiene su propio `README.md` y `CLAU
 
 | Capa        | Tecnologías                                                              |
 | ----------- | ------------------------------------------------------------------------ |
-| Frontend    | React 18, TypeScript, Vite, TailwindCSS, React Router v6                 |
+| Frontend    | React 18, TypeScript, Vite, TailwindCSS, React Router v7                 |
 | Backend     | Python 3.12, FastAPI (async), SQLAlchemy 2.0, Alembic                    |
 | Base de datos | PostgreSQL 16                                                          |
 | Testing     | pytest / Vitest / Playwright (E2E)                                       |
@@ -310,10 +310,11 @@ por versión: `trivy-action` fue comprometida en marzo de 2026
 declara en `backend/pyproject.toml` y `frontend/package.json`, se actualizan de
 una en una, revisando cada cambio. Las indirectas, como los paquetes del sistema
 de las imágenes base, no se siguen así: basta con que pasen los escaneos de
-seguridad. Por eso la imagen del backend instala al construirse todos los
-parches de seguridad que Debian ya ha publicado (`apt-get upgrade`): la imagen
-oficial de Python tarda unos días en incluirlos, y mientras tanto Trivy falla.
-Ver el
+seguridad. Por eso las dos imágenes instalan al construirse todos los parches
+de seguridad que su distribución ya ha publicado: la del backend los de Debian
+(`apt-get upgrade`) y la del frontend los de Alpine (`apk upgrade`). Las
+imágenes base oficiales tardan unos días en incluirlos, y mientras tanto Trivy
+falla. Ver el
 [ADR 0010](./docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md).
 
 **Ejecución programada.** Corre el día 1 de cada mes a las 06:17 UTC, para que

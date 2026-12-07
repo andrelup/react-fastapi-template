@@ -84,7 +84,7 @@ Anything not exported here is PRIVATE to the feature.
 - shadcn/ui as the component base — copied into `components/ui/` and edited, never a dependency —
   over Radix primitives, with `class-variance-authority` for variants, `clsx` + `tailwind-merge`
   behind the `cn` helper, and `lucide-react` for icons
-- React Router v6 (routing with lazy loading)
+- React Router v7 (routing with lazy loading)
 - Vitest + React Testing Library (unit/component tests)
 - Playwright (E2E tests)
 - ESLint + Prettier (linting + formatting)

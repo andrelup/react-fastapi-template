@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-react-fastapi-template SPA — React 18 + TypeScript (strict) + Vite + TailwindCSS + React Router v6, organised
+react-fastapi-template SPA — React 18 + TypeScript (strict) + Vite + TailwindCSS + React Router v7, organised
 following **Bulletproof React**.
 
 This document describes the architecture **as it is implemented today** and the rules any new
