@@ -1,6 +1,6 @@
 ---
 name: frontend-tester
-description: Writes and runs the frontend tests (Vitest + React Testing Library, and Playwright E2E specs when the change needs them) for a change, starting from the issue's acceptance criteria. Use PROACTIVELY after `react-expert` (or anyone) finishes a frontend change, before `frontend-reviewer`. Writes only test files; never edits the rest of `frontend/src/`.
+description: Writes and runs the frontend tests (Vitest + React Testing Library, and Playwright E2E specs when the change needs them) for a change, starting from the issue's acceptance criteria. Use PROACTIVELY after `react-expert` (or anyone) finishes a frontend change, before `frontend-reviewer`, or when the user asks for frontend tests. Writes only test files; never edits the rest of `frontend/src/`.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---

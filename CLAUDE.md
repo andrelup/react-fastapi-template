@@ -53,7 +53,7 @@ Subagents live in `.claude/agents/`; delegate to the one that owns the work.
 - **Frontend:** `react-expert` (implements production code under `frontend/src/`), `frontend-tester` (Vitest, React Testing Library and Playwright tests), `frontend-reviewer` (read-only review)
 - **Common:** `code-quality-expert` (linters, formatters, type checkers, pre-commit), `docs-writer` (prose docs), `github-actions-expert` (`.github/`, CI), `docker-expert` (Docker and Compose)
 
-Skills in `.claude/skills/`: `add-feature` (a slice end to end), `commit`, `issue`, `test-back` (the entry to `backend-tester`), `modern-web-guidance` (web best practices for UI code).
+Skills in `.claude/skills/`: `add-feature` (a slice end to end), `commit`, `issue`, `modern-web-guidance` (web best practices for UI code).
 
 **Who writes what.** Implementation and tests are done by different agents: implementer → test agent → reviewer → PR.
 
