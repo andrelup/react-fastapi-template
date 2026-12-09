@@ -71,6 +71,28 @@ That leaves two ways to sequence the work, and you have to pick one deliberately
   ends up returning something else, is the frontend's types plus its test mocks — small, but real,
   so freeze the shape explicitly rather than assuming it.
 
+### Who writes what
+
+Within each half, implementation and tests are done by different agents, in this order:
+
+1. The implementer (`fastapi-expert`, `react-expert`) builds the production code and never writes
+   or edits a test file. It may run the suite. Its hand-off names the issue, what it built per
+   acceptance criterion, the files it changed and the existing tests the change broke.
+2. The test agent (`backend-tester`, `frontend-tester`) derives its cases from the issue's
+   acceptance criteria first and reads the diff afterwards. It never edits production code. Tests
+   that a legitimate change broke are its to update, or to report if the break is a regression.
+3. A test that reveals a bug stays red, with no `skip`, no `xfail`, no `.skip`/`.todo`, and is
+   reported with the expected and the obtained result. The implementer fixes the production code,
+   never the test; if it thinks the test is wrong it says so and stops, and the test agent or the
+   user decides.
+4. The reviewer (`backend-reviewer`, `frontend-reviewer`) runs last, then the PR.
+
+New tests go in their own commit, after the implementation commit, so the PR shows both steps.
+Updates to existing tests that an issue-mandated change breaks travel in the implementation commit,
+because every commit must pass the pre-commit hooks (mypy --strict type-checks all of `backend/`,
+tests included); the commit body says the test agent wrote them. The last step of each recipe
+above, the tests, belongs to step 2 here.
+
 ### The trap the order creates
 
 The inside-out order tempts you to wire the composition root before the adapter it points at
@@ -265,7 +287,7 @@ gated content with the async queries. See [frontend-testing.md](./frontend-testi
 **Giving a component a router dependency breaks its siblings' tests.** The commit that wires a
 listing to a new detail route gives that listing a `<Link>` — and every test file that rendered it
 without a router now fails. There is deliberately no shared render helper, so those files are
-updated by hand, in the same commit.
+updated by hand by `frontend-tester`, in the implementation commit.
 
 **A filter whose options have no endpoint ships a static list, marked as such.** If a select needs a
 set of values and no route returns one, hard-code it with an inline comment saying it is a
@@ -329,6 +351,10 @@ them for the whole project at once rather than per entity.
       autogenerate was run and confirmed empty.
 - [ ] Three tiers of backend test, the authorization matrix fully covered, coverage over 80 % in
       both stacks.
+- [ ] The tests were written by the test agent from the issue's acceptance criteria, not by the
+      agent that implemented the change; no test was skipped or weakened to get green.
+- [ ] New tests are in their own commit after the implementation commit (updates to existing tests
+      travel in the implementation commit), and the reviewer ran on the result.
 - [ ] The feature is reachable only through its `index.ts`; the page is `lazy()` with a default
       export; the nav placeholder became a real link.
 - [ ] No colour outside the tokens; no component used that is not in `/components-ui`.

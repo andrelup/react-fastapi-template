@@ -174,7 +174,8 @@ Full rules in [docs/frontend-ui-components.md](../docs/frontend-ui-components.md
 **No screen uses a component that is not shown in `/components-ui`**
 (`src/app/pages/UiComponentsPage.tsx`). If a feature needs one that is not there: take it from the
 shadcn/ui docs, adapt it to the tokens and to the conventions above, add it to `/components-ui` with
-its real states (disabled, loading, with an error, empty), write its test, and only then use it.
+its real states (disabled, loading, with an error, empty), name it in your hand-off so
+`frontend-tester` writes its test, and only then use it.
 Never run `shadcn init` — it rewrites `index.css` and `tailwind.config.ts` with its own tokens.
 
 ## The `modern-web-guidance` skill yields to this file
@@ -201,6 +202,7 @@ recommends a native `<dialog>`, but a screen keeps using the catalogue's Radix-b
 
 ## Testing
 
+- Tests are written by `frontend-tester`, never by the agent that implemented the change (root `CLAUDE.md`, Agents)
 - **Unit tests:** Vitest + React Testing Library
 - **E2E tests:** Playwright with the Page Object Model
 - Colocation: unit tests next to the component (`Button.test.tsx` next to `Button.tsx`)

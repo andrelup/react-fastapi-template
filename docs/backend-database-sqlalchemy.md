@@ -520,9 +520,12 @@ Keep that contract when you extend it: new seed data goes through the repository
 5. **Wiring** in `config/container.py` — and note that a provider pointing at a module you have not
    written yet fails collection for the **entire** test session, not just its own tier.
 6. **Integration tests** against the real database, using the `db_session` fixture from
-   `tests/conftest.py` (a connection-scoped transaction rolled back at teardown).
+   `tests/conftest.py` (a connection-scoped transaction rolled back at teardown). Written by
+   `backend-tester`, not by the agent that built steps 1–5 (see
+   [adding-a-feature.md](./adding-a-feature.md), «Who writes what»).
 7. **Unit tests** of the service that uses the port, against an in-memory fake honouring the same
-   invariants — including optimistic locking, if the entity has a `version`.
+   invariants — including optimistic locking, if the entity has a `version`. Also written by
+   `backend-tester` (same reference).
 
 ---
 

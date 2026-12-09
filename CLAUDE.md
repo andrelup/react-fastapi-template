@@ -45,6 +45,22 @@ Each subdirectory (`backend/`, `frontend/`) has its own CLAUDE.md with conventio
 - Type hints / strict types are mandatory in both stacks
 - All code must have tests. Minimum coverage: 80%
 
+## Agents
+
+Subagents live in `.claude/agents/`; delegate to the one that owns the work.
+
+- **Backend:** `fastapi-expert` (implements production code under `backend/src/`), `backend-tester` (writes and runs the pytest tests), `backend-reviewer` (read-only review), `postgres-expert` (schema, migrations, queries, the dev container), `db-seeder` (`backend/seed.py`), `swagger-documenter` (the OpenAPI docs)
+- **Frontend:** `react-expert` (implements production code under `frontend/src/`), `frontend-tester` (Vitest, React Testing Library and Playwright tests), `frontend-reviewer` (read-only review)
+- **Common:** `code-quality-expert` (linters, formatters, type checkers, pre-commit), `docs-writer` (prose docs), `github-actions-expert` (`.github/`, CI), `docker-expert` (Docker and Compose)
+
+Skills in `.claude/skills/`: `add-feature` (a slice end to end), `commit`, `issue`, `modern-web-guidance` (web best practices for UI code).
+
+**Who writes what.** Implementation and tests are done by different agents: implementer → test agent → reviewer → PR.
+
+- An implementing agent, that is, any agent that writes production code (`fastapi-expert`, `react-expert` and `postgres-expert` are examples, not a closed list), never writes or edits a test file; it may run the suite. A test agent never edits production code.
+- The test agent starts from the issue's acceptance criteria, not from the implementation. When a test reveals a bug it leaves the test red (no `skip`, no `xfail`) and reports it; the implementer then fixes the production code, never the test.
+- New tests go in their own commit, after the implementation commit, so the PR shows both steps. Updates to existing tests that an issue-mandated change breaks travel in the implementation commit, because every commit must pass the pre-commit hooks (mypy --strict type-checks all of `backend/`, tests included); the commit body says the test agent wrote them. `docs/adding-a-feature.md` («Who writes what») has the detail.
+
 ## Git
 
 - Conventional commits are mandatory: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `ci:`

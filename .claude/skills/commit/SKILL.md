@@ -32,7 +32,7 @@ Do not mix in the same commit:
 
 - Code from `backend/` and from `frontend/` — they are independent projects and the scope must reflect that.
 - A functional change with a broad refactor or an automatic reformat.
-- Tests covering pre-existing code together with a new feature (though tests + code for the same feature do belong together).
+- Tests covering pre-existing code together with a new feature (a feature's new tests go in their own commit after the implementation, because different agents write them; updates to existing tests that the change breaks travel in the implementation commit: root `CLAUDE.md`, Agents).
 
 ## Step 3 — Write the message
 

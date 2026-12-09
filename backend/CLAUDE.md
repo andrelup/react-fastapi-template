@@ -142,6 +142,7 @@ Note: `.pre-commit-config.yaml` lives at the **monorepo root** (git hooks are pe
 
 ## Testing
 
+- Tests are written by `backend-tester`, never by the agent that implemented the change (root `CLAUDE.md`, Agents)
 - Framework: pytest + pytest-asyncio + httpx.AsyncClient
 - AAA pattern: Arrange → Act → Assert (with comments)
 - Fixtures centralized in `conftest.py`: DB session inside a rolled-back transaction, async client, and an `authenticated_as` helper that overrides `get_current_user`
