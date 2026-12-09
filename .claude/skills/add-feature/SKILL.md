@@ -32,7 +32,20 @@ from the document, never from a summary of it.
 | declare a literal route next to a parametrised one | `docs/adding-a-feature.md` §4 |
 | write the `save()` of a versioned entity | `docs/backend-database-sqlalchemy.md` §4, the **Update** pattern (`attributes.set_committed_value`) |
 
-## 4. Gates
+## 4. Who writes what
+
+Implementation and tests are done by different agents; the rules and the detail are in
+`docs/adding-a-feature.md` §1, «Who writes what».
+
+1. The implementer builds the production code, per stack: `fastapi-expert` or `react-expert`. It
+   writes no test.
+2. The test agent, `backend-tester` or `frontend-tester`, derives the cases from the issue's
+   acceptance criteria.
+3. A red test goes back to the implementer, who fixes the production code.
+4. The reviewer, `backend-reviewer` or `frontend-reviewer`, runs on the result.
+5. Implementation and tests are separate commits.
+
+## 5. Gates
 
 From the repository root. Fix what they report before moving on:
 
@@ -44,7 +57,7 @@ npm --prefix frontend run typecheck       # tsc --noEmit
 npm --prefix frontend run test:coverage   # vitest, with the frontend's 80 % thresholds
 ```
 
-## 5. Before the PR
+## 6. Before the PR
 
 Walk `docs/adding-a-feature.md` §6 item by item. Then open the PR against `develop` with
 `Closes #<n>`.
