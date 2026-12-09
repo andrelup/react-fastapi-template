@@ -87,8 +87,11 @@ Within each half, implementation and tests are done by different agents, in this
    user decides.
 4. The reviewer (`backend-reviewer`, `frontend-reviewer`) runs last, then the PR.
 
-Implementation and tests go in separate commits, so the PR shows both steps. The last step of each
-recipe above, the tests, belongs to step 2 here.
+New tests go in their own commit, after the implementation commit, so the PR shows both steps.
+Updates to existing tests that an issue-mandated change breaks travel in the implementation commit,
+because every commit must pass the pre-commit hooks (mypy --strict type-checks all of `backend/`,
+tests included); the commit body says the test agent wrote them. The last step of each recipe
+above, the tests, belongs to step 2 here.
 
 ### The trap the order creates
 
@@ -284,7 +287,7 @@ gated content with the async queries. See [frontend-testing.md](./frontend-testi
 **Giving a component a router dependency breaks its siblings' tests.** The commit that wires a
 listing to a new detail route gives that listing a `<Link>` — and every test file that rendered it
 without a router now fails. There is deliberately no shared render helper, so those files are
-updated by hand, in the same commit.
+updated by hand by `frontend-tester`, in the implementation commit.
 
 **A filter whose options have no endpoint ships a static list, marked as such.** If a select needs a
 set of values and no route returns one, hard-code it with an inline comment saying it is a
@@ -350,7 +353,8 @@ them for the whole project at once rather than per entity.
       both stacks.
 - [ ] The tests were written by the test agent from the issue's acceptance criteria, not by the
       agent that implemented the change; no test was skipped or weakened to get green.
-- [ ] Implementation and tests are separate commits, and the reviewer ran on the result.
+- [ ] New tests are in their own commit after the implementation commit (updates to existing tests
+      travel in the implementation commit), and the reviewer ran on the result.
 - [ ] The feature is reachable only through its `index.ts`; the page is `lazy()` with a default
       export; the nav placeholder became a real link.
 - [ ] No colour outside the tokens; no component used that is not in `/components-ui`.

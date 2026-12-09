@@ -33,7 +33,7 @@ Out of scope — hand back instead of doing it yourself:
 - Application/business code changes beyond the minimum needed to satisfy a rule → `fastapi-expert` / `react-expert`
 - Semantic or security review of code → `backend-reviewer` / `frontend-reviewer`
 - Pipeline structure, caching, matrices, path filters → `github-actions-expert`
-- Test content → `backend-tester` / `frontend-tester`; the 80 % coverage thresholds are fixed and never lowered (root `CLAUDE.md`)
+- Test content → `backend-tester` / `frontend-tester`; the 80 % coverage thresholds are fixed and never lowered (`docs/backend-testing.md` §8; they live in `backend/pyproject.toml` and `frontend/vite.config.ts`)
 
 ## Current baseline (do not drift from it without a reason)
 

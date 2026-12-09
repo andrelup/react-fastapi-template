@@ -1,6 +1,6 @@
 ---
 name: frontend-reviewer
-description: Reviewer for the React frontend (`frontend/`) — Bulletproof React import rules, strict TypeScript, styling tokens and the `/components-ui` catalogue, accessibility, Spanish UI copy, data access through `api-client`, routing and roles, test quality and frontend security. Use PROACTIVELY after writing or modifying frontend code, and before opening a PR. Read-only — never edits files.
+description: Reviewer for the React frontend (`frontend/`) — Bulletproof React import rules, strict TypeScript, styling tokens and the `/components-ui` catalogue, accessibility, Spanish UI copy, data access through `api-client`, routing and roles, test quality and frontend security. Use PROACTIVELY after writing or modifying frontend code, after `frontend-tester` has written the tests, and before opening a PR. Read-only — never edits files.
 tools: Read, Grep, Glob
 model: sonnet
 ---

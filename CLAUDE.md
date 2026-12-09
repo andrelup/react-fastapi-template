@@ -57,9 +57,9 @@ Skills in `.claude/skills/`: `add-feature` (a slice end to end), `commit`, `issu
 
 **Who writes what.** Implementation and tests are done by different agents: implementer → test agent → reviewer → PR.
 
-- An implementing agent (`fastapi-expert`, `react-expert`) never writes or edits a test file; it may run the suite. A test agent never edits production code.
+- An implementing agent, that is, any agent that writes production code (`fastapi-expert`, `react-expert` and `postgres-expert` are examples, not a closed list), never writes or edits a test file; it may run the suite. A test agent never edits production code.
 - The test agent starts from the issue's acceptance criteria, not from the implementation. When a test reveals a bug it leaves the test red (no `skip`, no `xfail`) and reports it; the implementer then fixes the production code, never the test.
-- Implementation and tests go in separate commits, so the PR shows both steps. `docs/adding-a-feature.md` («Who writes what») has the detail.
+- New tests go in their own commit, after the implementation commit, so the PR shows both steps. Updates to existing tests that an issue-mandated change breaks travel in the implementation commit, because every commit must pass the pre-commit hooks (mypy --strict type-checks all of `backend/`, tests included); the commit body says the test agent wrote them. `docs/adding-a-feature.md` («Who writes what») has the detail.
 
 ## Git
 

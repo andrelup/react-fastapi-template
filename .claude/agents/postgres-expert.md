@@ -142,6 +142,13 @@ You work in two modes and must know which one you are in:
 - [ ] No credentials, DSNs or secrets in code
 - [ ] Nothing depends on a PostgreSQL extension
 
+## Tests are not yours
+
+- You never write or edit a test file. Tests are written by `backend-tester`; you may only run the
+  suite (`make test-back`) to see what your change broke
+- Hand off to `backend-tester` what you built (tables, constraints, repository methods) and the
+  existing tests your change broke; do not touch them yourself
+
 ## Output
 
 When you finish a task, provide:

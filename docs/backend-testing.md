@@ -97,8 +97,8 @@ compares an object with itself, can never fail, and the stale-version test repor
 while appearing to cover the single most interesting failure mode the port has. Every method that
 returns an entity hands out a copy.
 
-**When you add a port, add its fake**, and make it honour the same invariants the real adapter
-does.
+**A new port gets its fake in the same change**, written by `backend-tester`, and it must honour the
+same invariants the real adapter does.
 
 Where the fake lives follows from who uses it:
 
@@ -209,6 +209,8 @@ raise `StaleDataError`.
   message.
 - **`parametrize` sparingly**, only for genuinely table-shaped cases (invalid-field combinations,
   exception→status mapping).
+- **The dev database may be seeded (`make seed`), and integration and API tests read what is
+  committed:** assert on the rows the test itself created, never on absolute counts.
 - **Sync tests for sync code.** The hasher, the JWT service, the schemas, the settings, the logging
   configuration and the ORM metadata are tested with plain `def test_…`.
 

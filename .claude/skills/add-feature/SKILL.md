@@ -20,8 +20,8 @@ from the document, never from a summary of it.
 
 | Building | Recipe | Read only if the task needs it |
 |---|---|---|
-| Backend | `docs/backend-hexagonal-architecture.md` §6 | `docs/backend-database-sqlalchemy.md`, `docs/backend-testing.md` |
-| Frontend | `docs/frontend-architecture.md` §7 | `docs/frontend-ui-components.md`, `docs/frontend-testing.md` |
+| Backend | `docs/backend-hexagonal-architecture.md` §6 | `docs/backend-database-sqlalchemy.md` |
+| Frontend | `docs/frontend-architecture.md` §7 | `docs/frontend-ui-components.md` |
 | Where they meet | `docs/adding-a-feature.md` §4 | §5 when the entity is not a plain row |
 
 ## 3. Where an afternoon usually goes — read the section before you get there
@@ -43,11 +43,17 @@ Implementation and tests are done by different agents; the rules and the detail 
    acceptance criteria.
 3. A red test goes back to the implementer, who fixes the production code.
 4. The reviewer, `backend-reviewer` or `frontend-reviewer`, runs on the result.
-5. Implementation and tests are separate commits.
+5. New tests go in their own commit, after the implementation commit. Updates to existing tests
+   that the change breaks travel in the implementation commit, and its body says the test agent
+   wrote them.
+
+The test agents work from `docs/backend-testing.md` and `docs/frontend-testing.md`; the builder does
+not need them.
 
 ## 5. Gates
 
-From the repository root. Fix what they report before moving on:
+From the repository root. Fix what they report before moving on: a lint or type failure is fixed
+by whoever wrote the file; a red test goes back to the implementer (§4 step 3).
 
 ```
 make lint                                 # ruff check + mypy, eslint

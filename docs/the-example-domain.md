@@ -64,7 +64,8 @@ with the `catalog` / `mine` rules of `useNavEntryActive.ts`, is sample code that
 ## Deleting it
 
 This is what `scripts/init-template.sh --no-example` automates (issue #14, not written yet). Done by
-hand, in this order:
+hand, in this order. The steps that delete or update tests are done by `backend-tester` /
+`frontend-tester`; the rest, by the implementing agents.
 
 **Backend — delete**
 
