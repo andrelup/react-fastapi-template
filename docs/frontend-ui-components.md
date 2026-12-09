@@ -617,7 +617,7 @@ When you need a component that is not there:
    rewritten onto the tokens in §1, copy in Spanish, following rule 5 above.
 3. Add it to `/components-ui` **with its real states** — disabled, loading, with an error, empty —
    and to §2 of this document.
-4. Write its test.
+4. Name it in your hand-off, so `frontend-tester` writes its test.
 5. Only then use it in a screen.
 
 Doing it in the other order — using it first, cataloguing it later — is how the catalogue stops being
