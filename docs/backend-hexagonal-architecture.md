@@ -368,7 +368,9 @@ implies. Example: adding reviews.
 12. **`src/main.py`** — `include_router(review_router)`.
 13. **Tests** — a unit test of the service against a fake port, an integration test of the
     repository against the test database, and an API test of the endpoints. See
-    [backend-testing.md](./backend-testing.md).
+    [backend-testing.md](./backend-testing.md). They are written by `backend-tester` from the
+    issue's acceptance criteria (the hand-off says where they land), not by the agent that built steps 1–12 (see
+    [adding-a-feature.md](./adding-a-feature.md), «Who writes what»).
 
 ---
 

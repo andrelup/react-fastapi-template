@@ -37,11 +37,20 @@ FROM nginx:1.30-alpine AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# The base image lags behind Alpine's security fixes: nginx:1.30-alpine shipped
+# openssl (CVE-2026-107494), busybox (CVE-2026-140044) and libxml2
+# (CVE-2026-11979) vulnerable while Alpine already had the fix, and Trivy fails
+# the build on them. OS packages are indirect dependencies: they are not tracked
+# one by one, they only have to pass the vulnerability scan. So the whole system
+# is upgraded first, the same rule as the backend's `apt-get upgrade`. See
+# docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md.
+#
 # La imagen corre como el usuario nginx, no como root. Para seguir sirviendo en
 # el 80 (puerto privilegiado) se le da al binario la capacidad de bindearlo, en
 # lugar de arrancar el master como root, y se le pasa la propiedad de lo que
 # nginx escribe en caliente (cache y fichero de pid).
-RUN apk add --no-cache --virtual .setcap libcap \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache --virtual .setcap libcap \
     && setcap cap_net_bind_service=+ep /usr/sbin/nginx \
     && apk del .setcap \
     && touch /var/run/nginx.pid \

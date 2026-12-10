@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-react-fastapi-template SPA — React 18 + TypeScript (strict) + Vite + TailwindCSS + React Router v6, organised
+react-fastapi-template SPA — React 18 + TypeScript (strict) + Vite + TailwindCSS + React Router v7, organised
 following **Bulletproof React**.
 
 This document describes the architecture **as it is implemented today** and the rules any new
@@ -352,7 +352,9 @@ what must survive a reload via `useLocalStorage`, and synchronises anything the 
 
 **7. `components/*.tsx`** — the feature UI, built **exclusively** on the primitives in
 `@/components/ui` (see [frontend-ui-components.md](./frontend-ui-components.md)). Every component
-gets a colocated test (see [frontend-testing.md](./frontend-testing.md)).
+gets a colocated test (see [frontend-testing.md](./frontend-testing.md)), written by
+`frontend-tester` from the issue's acceptance criteria (the hand-off says where they land), not by the agent that built the component (see
+[adding-a-feature.md](./adding-a-feature.md), «Who writes what»).
 
 **8. `index.ts`** — the public API. Export components, hooks and types; keep contexts, raw DTOs and
 internal helpers out.

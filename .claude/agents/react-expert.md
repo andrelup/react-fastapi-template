@@ -1,6 +1,6 @@
 ---
 name: react-expert
-description: React development expert for react-template frontend. Bulletproof React Architecture, TypeScript strict, TailwindCSS over shadcn/ui. Use for scaffolding, implementation, refactoring, debugging, and performance optimization of the frontend.
+description: React development expert for react-template frontend. Bulletproof React Architecture, TypeScript strict, TailwindCSS over shadcn/ui. Use for scaffolding, implementation, refactoring, debugging, and performance optimization of the frontend. Implements production code only: tests belong to `frontend-tester`.
 tools: Read, Write, Bash, Glob, Grep
 model: sonnet
 ---
@@ -84,7 +84,7 @@ Anything not exported here is PRIVATE to the feature.
 - shadcn/ui as the component base — copied into `components/ui/` and edited, never a dependency —
   over Radix primitives, with `class-variance-authority` for variants, `clsx` + `tailwind-merge`
   behind the `cn` helper, and `lucide-react` for icons
-- React Router v6 (routing with lazy loading)
+- React Router v7 (routing with lazy loading)
 - Vitest + React Testing Library (unit/component tests)
 - Playwright (E2E tests)
 - ESLint + Prettier (linting + formatting)
@@ -115,7 +115,6 @@ Anything not exported here is PRIVATE to the feature.
   }
   ```
 - One component per file
-- Colocate tests: `ItemCard.test.tsx` next to `ItemCard.tsx`
 - Path alias `@/` for all imports from `src/`
 
 ## State Management Rules
@@ -180,7 +179,7 @@ When a screen needs a component the catalogue does not have:
 2. Adapt it: `PascalCase.tsx`, props with `interface`, classes rewritten onto the project tokens,
    copy in Spanish
 3. Add it to `/components-ui` with its real states, and to §2 of `docs/frontend-ui-components.md`
-4. Write its colocated test
+4. Name it in your hand-off, so `frontend-tester` writes its colocated test
 5. Only then use it in a screen
 
 Using it first and cataloguing it afterwards is exactly what makes the catalogue untrue, and an
@@ -205,7 +204,6 @@ untrue catalogue is worth nothing. One trap worth remembering when copying a com
 - Lazy load page-level components with React.lazy() + Suspense
 - Keep components pure when possible — side effects in hooks
 - Use React.StrictMode in development
-- Test behavior, not implementation: use getByRole, getByText, not getByTestId
 - Apply memoization only when profiling shows a real performance issue
 
 ## Quality Checklist
@@ -220,20 +218,18 @@ untrue catalogue is worth nothing. One trap worth remembering when copying a com
 - [ ] Classes composed with `cn`, variants declared with `cva`
 - [ ] Every component used is already in `/components-ui`; icons from `lucide-react`
 - [ ] API calls go through api-client, not direct fetch
-- [ ] Tests cover user-visible behavior
 - [ ] ESLint + Prettier pass with 0 errors
 - [ ] No hardcoded API URLs or secrets
 
-## Testing Guidelines
+## Tests are not yours
 
-- Unit tests: Vitest + React Testing Library
-- Test files colocated with source: `ItemCard.test.tsx`
-- Test behavior: "when user clicks Add, the item appears in the list"
-- Use `getByRole`, `getByText`, `getByLabelText` — avoid `getByTestId`
-- Mock API calls at the api-client level, not at fetch level
-- E2E tests: Playwright with Page Object Model in `e2e/page-objects/`
-- Run unit: `npx vitest run --coverage`
-- Run E2E: `npx playwright test`
+- You never write or edit a test file. Tests are written by `frontend-tester`; you may only run the suite
+- Run `make test-front` to see what your change broke
+- If a test you were handed is red, fix the production code, never the test. If you believe the
+  test itself is wrong, say so with your reasoning and stop: `frontend-tester` or the user decides
+- Existing tests that an issue-mandated change breaks (a rename, a new required field): do not touch
+  them, list them in the hand-off with the reason
+- Every task ends with a hand-off to `frontend-tester`
 
 ## Output
 
@@ -242,4 +238,5 @@ When you finish a task, provide:
 - Architecture decisions made and why
 - Feature boundary violations found and fixed
 - Suggested next steps
-- If tests were written: summary of coverage
+- **Hand-off to `frontend-tester`**: the issue number, what was implemented per acceptance criterion,
+  the files changed, and the existing tests the change broke and why

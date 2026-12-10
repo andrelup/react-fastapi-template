@@ -59,7 +59,8 @@ npx --prefix frontend vitest run --coverage
 3. **Query priority: `getByRole` first.** The codebase uses it 110 times across 21 files.
    `getByLabelText` for form fields, `getByText` for content with no accessible role.
    **`getByTestId` is never used — do not introduce it.** If an element is unreachable by role,
-   that is an accessibility bug in the component; fix the component.
+   that is an accessibility bug in the component: report it to the implementer (`react-expert`)
+   and do not work around it in the test; the test agent does not edit the component.
 4. **`userEvent`, not `fireEvent`.** Always `const user = userEvent.setup();` then
    `await user.click(...)`. (`MobileTabBar.test.tsx` still uses `fireEvent`; it is the exception,
    not the model.)
@@ -188,8 +189,8 @@ Rendering a sibling route with a marker element is the idiomatic way to assert a
 **Giving a component a router dependency breaks its siblings' tests**, and that is the price of
 having no shared helper. The moment a component gains a `<Link>`, a `useParams` or a `useNavigate`,
 every test file that rendered it bare starts failing — including files testing something else
-entirely that happened to render it. Update them in the same commit as the change that caused it;
-they will not be found for you.
+entirely that happened to render it. `frontend-tester` updates them, and they travel in the implementation
+commit (the change that caused it); they will not be found for you.
 
 **A responsive action bar puts the same button in the DOM twice.** A screen that shows an inline
 action row on desktop and repeats those actions in a fixed mobile bar has both in the tree at once,
@@ -203,8 +204,8 @@ within(screen.getByRole('group', { name: 'Acciones del artículo' })).getByRole(
 });
 ```
 
-A fixed action bar with no landmark is an accessibility gap anyway, so the fix is worth making in
-the component rather than worked around in the test.
+A fixed action bar with no landmark is an accessibility gap anyway, so report it to the implementer
+(`react-expert`) rather than work around it in the test; the test agent does not edit the component.
 
 ---
 

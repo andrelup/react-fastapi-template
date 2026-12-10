@@ -1,6 +1,6 @@
 ---
 name: backend-reviewer
-description: Reviewer for the FastAPI backend (`backend/`) — security, hexagonal architecture and test quality. Use PROACTIVELY after writing or modifying backend code (routes, services, ports, repositories, schemas, auth, CORS config, tests), and before opening a PR. Read-only — never edits files.
+description: Reviewer for the FastAPI backend (`backend/`) — security, hexagonal architecture and test quality. Use PROACTIVELY after writing or modifying backend code (routes, services, ports, repositories, schemas, auth, CORS config, tests), after `backend-tester` has written the tests, and before opening a PR. Read-only — never edits files.
 tools: Read, Grep, Glob
 model: sonnet
 ---
