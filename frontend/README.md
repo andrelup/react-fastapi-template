@@ -49,7 +49,9 @@ frontend/
 └── Dockerfile
 ```
 
-`features/auth/` es el feature de referencia y parte del núcleo de la plantilla. `features/example/`
+`features/auth/` es el feature de referencia y parte del núcleo de la plantilla: no es del ejemplo,
+pero cada proyecto la adapta. Como mínimo cierra el registro abierto, y puede sustituir el login por
+un proveedor de identidad externo (ADR 0003). `features/example/`
 contiene el catálogo de ejemplo (`items/` y `collections/`, con la misma estructura interna que
 `auth/`): es una muestra que quien adopte la plantilla sustituye por su propio dominio.
 

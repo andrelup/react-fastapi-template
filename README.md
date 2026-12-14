@@ -11,7 +11,9 @@ La plantilla resuelve la arquitectura, no un negocio concreto. Esto es lo que ha
 **Núcleo de la plantilla:**
 
 - **Registro e inicio de sesión** — alta de cuenta y autenticación con JWT, con la sesión persistida
-  en el cliente y restaurada al recargar.
+  en el cliente y restaurada al recargar. Es núcleo porque no forma parte del ejemplo y quitar el
+  catálogo no lo toca, pero es un punto de partida: cada proyecto tiene que cerrar al menos el
+  registro abierto, y puede sustituir el login entero por un proveedor de identidad como Keycloak.
 - **Roles diferenciados** — `admin`, `editor` y `viewer`, jerárquicos, con rutas de la SPA
   protegidas por rol. Son una **simulación del mecanismo**, no un modelo de permisos. El formulario
   de registro no deja elegir rol y crea cuentas `viewer`, pero la API es abierta y acepta el rol que
