@@ -6,10 +6,11 @@ fixture's underlying `db_session`, so no data is left behind.
 
 from dataclasses import replace
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.adapters.outbound.persistence.user_repository import SqlAlchemyUserRepository
-from src.domain.models.user import UserRole
+from src.domain.models.user import User, UserRole
 
 
 async def test_register_creates_a_user(async_client: AsyncClient) -> None:
@@ -319,3 +320,107 @@ async def test_get_me_with_invalid_token_returns_401(async_client: AsyncClient) 
 
     # Assert
     assert response.status_code == 401
+
+
+async def test_register_login_and_get_me_work_together_with_a_long_password(
+    async_client: AsyncClient,
+) -> None:
+    # Arrange — a password past the old 72-byte bcrypt limit.
+    email = "long-password-flow@example.com"
+    password = "p" * 100
+    await async_client.post(
+        "/auth/register",
+        json={"email": email, "name": "Long Password", "password": password, "role": "viewer"},
+    )
+
+    # Act
+    login_response = await async_client.post(
+        "/auth/login", json={"email": email, "password": password}
+    )
+    access_token = login_response.json()["data"]["access_token"]
+    me_response = await async_client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {access_token}"}
+    )
+
+    # Assert
+    assert login_response.status_code == 200
+    assert me_response.status_code == 200
+    assert me_response.json()["data"]["email"] == email
+
+
+async def test_login_with_a_password_differing_only_after_byte_72_returns_401(
+    async_client: AsyncClient,
+) -> None:
+    # Arrange
+    email = "tail-differs@example.com"
+    await async_client.post(
+        "/auth/register",
+        json={
+            "email": email,
+            "name": "Tail Differs",
+            "password": "a" * 72 + "first-tail",
+            "role": "viewer",
+        },
+    )
+
+    # Act
+    response = await async_client.post(
+        "/auth/login", json={"email": email, "password": "a" * 72 + "other-tail"}
+    )
+
+    # Assert
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["x" * 5000, "before\x00after"],
+    ids=["5000-characters", "nul-character"],
+)
+async def test_login_with_a_pathological_password_returns_same_401_for_any_email(
+    async_client: AsyncClient, password: str
+) -> None:
+    # Arrange
+    email = "pathological-password@example.com"
+    await async_client.post(
+        "/auth/register",
+        json={"email": email, "name": "Pathological", "password": "s3cret123", "role": "viewer"},
+    )
+
+    # Act
+    existing_email_response = await async_client.post(
+        "/auth/login", json={"email": email, "password": password}
+    )
+    unknown_email_response = await async_client.post(
+        "/auth/login", json={"email": "no-such-user@example.com", "password": password}
+    )
+
+    # Assert
+    assert existing_email_response.status_code == 401
+    assert unknown_email_response.status_code == 401
+    assert existing_email_response.text == unknown_email_response.text
+    assert existing_email_response.json()["error"] == "Invalid email or password"
+
+
+async def test_login_with_a_user_whose_stored_hash_is_bcrypt_returns_401(
+    async_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    # Arrange — a legacy account created before the move to Argon2.
+    email = "legacy-bcrypt@example.com"
+    await SqlAlchemyUserRepository(db_session).save(
+        User(
+            email=email,
+            name="Legacy User",
+            role=UserRole.VIEWER,
+            hashed_password="$2b$12$" + "a" * 53,
+        )
+    )
+
+    # Act
+    response = await async_client.post(
+        "/auth/login", json={"email": email, "password": "s3cret123"}
+    )
+
+    # Assert
+    assert response.status_code == 401
+    assert response.json()["error"] == "Invalid email or password"

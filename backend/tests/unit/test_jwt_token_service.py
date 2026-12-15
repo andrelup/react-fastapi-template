@@ -1,5 +1,6 @@
 """Unit tests for JwtTokenService."""
 
+import base64
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -82,6 +83,56 @@ def test_decode_token_with_expired_token_raises_unauthorized_error() -> None:
     # Act / Assert
     with pytest.raises(UnauthorizedError):
         sut.decode_token(expired_token)
+
+
+def test_create_access_token_header_declares_the_pinned_algorithm() -> None:
+    # Arrange
+    sut = make_service()
+
+    # Act
+    header = jwt.get_unverified_header(sut.create_access_token("user@example.com"))
+
+    # Assert
+    assert header["alg"] == "HS256"
+
+
+def test_decode_token_signed_with_another_algorithm_raises_unauthorized_error() -> None:
+    # Arrange — right secret, wrong algorithm: the verifier must pin HS256.
+    long_secret = SECRET * 3  # HS512 wants a 64-byte key to stay warning-free.
+    sut = JwtTokenService(secret_key=long_secret, algorithm="HS256", expires_minutes=60)
+    payload = {"sub": "user@example.com", "exp": datetime.now(UTC) + timedelta(minutes=5)}
+    token = jwt.encode(payload, long_secret, algorithm="HS512")
+
+    # Act / Assert
+    with pytest.raises(UnauthorizedError):
+        sut.decode_token(token)
+
+
+def test_decode_token_with_alg_none_raises_unauthorized_error() -> None:
+    # Arrange — an unsigned token claiming `alg: none`.
+    sut = make_service()
+    payload = {"sub": "user@example.com", "exp": datetime.now(UTC) + timedelta(minutes=5)}
+    unsigned_token = jwt.encode(payload, key="", algorithm="none")
+
+    # Act / Assert
+    with pytest.raises(UnauthorizedError):
+        sut.decode_token(unsigned_token)
+
+
+def test_decode_token_with_tampered_payload_raises_unauthorized_error() -> None:
+    # Arrange — keep the original signature, swap the payload for another subject.
+    sut = make_service()
+    header, _, signature = sut.create_access_token("user@example.com").split(".")
+    forged_payload = (
+        base64.urlsafe_b64encode(b'{"sub":"admin@example.com","exp":9999999999}')
+        .rstrip(b"=")
+        .decode()
+    )
+    forged_token = f"{header}.{forged_payload}.{signature}"
+
+    # Act / Assert
+    with pytest.raises(UnauthorizedError):
+        sut.decode_token(forged_token)
 
 
 def test_decode_token_without_subject_raises_unauthorized_error() -> None:
