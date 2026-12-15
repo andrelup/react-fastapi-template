@@ -4,7 +4,12 @@ Each test runs inside a transaction rolled back by the `async_client`
 fixture's underlying `db_session`, so no data is left behind.
 """
 
+from dataclasses import replace
+
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from src.adapters.outbound.persistence.user_repository import SqlAlchemyUserRepository
+from src.domain.models.user import UserRole
 
 
 async def test_register_creates_a_user(async_client: AsyncClient) -> None:
@@ -258,6 +263,44 @@ async def test_get_me_with_valid_token_returns_the_user(async_client: AsyncClien
     body = response.json()
     assert body["success"] is True
     assert body["data"]["email"] == "me-success@example.com"
+
+
+async def test_get_me_after_role_change_in_db_returns_new_role(
+    async_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    # Arrange — issue a token while the user is admin, then demote the role in the DB.
+    email = "me-role-change@example.com"
+    await async_client.post(
+        "/auth/register",
+        json={
+            "email": email,
+            "name": "Role Change User",
+            "password": "s3cret123",
+            "role": "admin",
+        },
+    )
+    login_response = await async_client.post(
+        "/auth/login",
+        json={"email": email, "password": "s3cret123"},
+    )
+    access_token = login_response.json()["data"]["access_token"]
+
+    user_repository = SqlAlchemyUserRepository(db_session)
+    user = await user_repository.find_by_email(email)
+    assert user is not None
+    await user_repository.save(replace(user, role=UserRole.VIEWER))
+
+    # Act — reuse the exact same token without logging in again.
+    response = await async_client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {access_token}"}
+    )
+
+    # Assert
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is True
+    assert body["data"]["email"] == email
+    assert body["data"]["role"] == "viewer"
 
 
 async def test_get_me_without_token_returns_401(async_client: AsyncClient) -> None:

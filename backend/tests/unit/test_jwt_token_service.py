@@ -26,6 +26,18 @@ def test_create_access_token_returns_a_token_decodable_with_the_same_secret() ->
     assert payload["sub"] == "user@example.com"
 
 
+def test_create_access_token_payload_contains_only_sub_and_exp() -> None:
+    # Arrange
+    sut = make_service()
+
+    # Act
+    token = sut.create_access_token("user@example.com")
+    payload = jwt.decode(token, "test-secret", algorithms=["HS256"])
+
+    # Assert — roles stay in the database, never in the JWT claims.
+    assert set(payload.keys()) == {"sub", "exp"}
+
+
 def test_decode_token_returns_the_original_subject() -> None:
     # Arrange
     sut = make_service()
