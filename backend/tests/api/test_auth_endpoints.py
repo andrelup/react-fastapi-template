@@ -353,7 +353,7 @@ async def test_login_with_a_password_differing_only_after_byte_72_returns_401(
 ) -> None:
     # Arrange
     email = "tail-differs@example.com"
-    await async_client.post(
+    register_response = await async_client.post(
         "/auth/register",
         json={
             "email": email,
@@ -362,6 +362,7 @@ async def test_login_with_a_password_differing_only_after_byte_72_returns_401(
             "role": "viewer",
         },
     )
+    assert register_response.status_code == 201
 
     # Act
     response = await async_client.post(
@@ -373,26 +374,33 @@ async def test_login_with_a_password_differing_only_after_byte_72_returns_401(
 
 
 @pytest.mark.parametrize(
-    "password",
-    ["x" * 5000, "before\x00after"],
-    ids=["5000-characters", "nul-character"],
+    "password_json",
+    ['"' + "x" * 5000 + '"', '"before\\u0000after"', '"before\\ud800after"'],
+    ids=["5000-characters", "nul-character", "lone-surrogate"],
 )
 async def test_login_with_a_pathological_password_returns_same_401_for_any_email(
-    async_client: AsyncClient, password: str
+    async_client: AsyncClient, password_json: str
 ) -> None:
-    # Arrange
+    # Arrange — the password goes out as a raw JSON string literal, because a lone
+    # surrogate (`\ud800`) cannot be encoded to UTF-8 by httpx's `json=`.
     email = "pathological-password@example.com"
-    await async_client.post(
+    register_response = await async_client.post(
         "/auth/register",
         json={"email": email, "name": "Pathological", "password": "s3cret123", "role": "viewer"},
     )
+    assert register_response.status_code == 201
+    headers = {"Content-Type": "application/json"}
 
     # Act
     existing_email_response = await async_client.post(
-        "/auth/login", json={"email": email, "password": password}
+        "/auth/login",
+        content=f'{{"email": "{email}", "password": {password_json}}}'.encode(),
+        headers=headers,
     )
     unknown_email_response = await async_client.post(
-        "/auth/login", json={"email": "no-such-user@example.com", "password": password}
+        "/auth/login",
+        content=f'{{"email": "no-such-user@example.com", "password": {password_json}}}'.encode(),
+        headers=headers,
     )
 
     # Assert

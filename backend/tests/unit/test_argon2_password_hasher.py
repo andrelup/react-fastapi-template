@@ -98,6 +98,18 @@ def test_verify_with_a_nul_character_does_not_raise() -> None:
     assert truncated_matches is False
 
 
+def test_verify_with_a_lone_surrogate_does_not_raise() -> None:
+    # Arrange — a lone UTF-16 surrogate cannot be encoded to UTF-8.
+    sut = Argon2PasswordHasher()
+    hashed_password = sut.hash("s3cret-password")
+
+    # Act
+    result = sut.verify("before\ud800after", hashed_password)
+
+    # Assert
+    assert result is False
+
+
 def test_verify_with_a_legacy_bcrypt_hash_returns_false() -> None:
     # Arrange — a well-formed bcrypt hash: this hasher is Argon2-only.
     sut = Argon2PasswordHasher()
