@@ -1,23 +1,23 @@
-"""Unit tests for BcryptPasswordHasher."""
+"""Unit tests for Argon2PasswordHasher."""
 
-from src.adapters.outbound.security.password_hasher import BcryptPasswordHasher
+from src.adapters.outbound.security.password_hasher import Argon2PasswordHasher
 
 
-def test_hash_returns_a_bcrypt_hash_different_from_the_plain_password() -> None:
+def test_hash_returns_an_argon2id_hash_different_from_the_plain_password() -> None:
     # Arrange
-    sut = BcryptPasswordHasher()
+    sut = Argon2PasswordHasher()
 
     # Act
     hashed_password = sut.hash("s3cret-password")
 
     # Assert
     assert hashed_password != "s3cret-password"
-    assert hashed_password.startswith("$2b$")
+    assert hashed_password.startswith("$argon2id$")
 
 
 def test_verify_with_matching_password_returns_true() -> None:
     # Arrange
-    sut = BcryptPasswordHasher()
+    sut = Argon2PasswordHasher()
     hashed_password = sut.hash("s3cret-password")
 
     # Act
@@ -29,7 +29,7 @@ def test_verify_with_matching_password_returns_true() -> None:
 
 def test_verify_with_wrong_password_returns_false() -> None:
     # Arrange
-    sut = BcryptPasswordHasher()
+    sut = Argon2PasswordHasher()
     hashed_password = sut.hash("s3cret-password")
 
     # Act
@@ -41,7 +41,7 @@ def test_verify_with_wrong_password_returns_false() -> None:
 
 def test_hash_is_salted_and_therefore_not_deterministic() -> None:
     # Arrange
-    sut = BcryptPasswordHasher()
+    sut = Argon2PasswordHasher()
 
     # Act
     first_hash = sut.hash("same-password")

@@ -1,8 +1,8 @@
-"""JWT implementation of the `TokenService` port, backed by python-jose."""
+"""JWT implementation of the `TokenService` port, backed by PyJWT."""
 
 from datetime import UTC, datetime, timedelta
 
-from jose import JWTError, jwt
+import jwt
 
 from src.domain.exceptions import UnauthorizedError
 
@@ -23,7 +23,7 @@ class JwtTokenService:
     def decode_token(self, token: str) -> str:
         try:
             payload = jwt.decode(token, self._secret_key, algorithms=[self._algorithm])
-        except JWTError as exc:
+        except jwt.PyJWTError as exc:
             raise UnauthorizedError("Invalid or expired token") from exc
 
         subject = payload.get("sub")

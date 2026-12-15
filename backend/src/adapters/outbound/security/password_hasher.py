@@ -1,15 +1,22 @@
-"""Bcrypt-based implementation of the `PasswordHasher` port."""
+"""Argon2-based implementation of the `PasswordHasher` port."""
 
-from passlib.context import CryptContext
+from pwdlib import PasswordHash
+from pwdlib.exceptions import UnknownHashError
+from pwdlib.hashers.argon2 import Argon2Hasher
 
-_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+_password_hash = PasswordHash((Argon2Hasher(),))
 
 
-class BcryptPasswordHasher:
-    """Implements `PasswordHasher` (see `domain/ports/services.py`) with bcrypt."""
+class Argon2PasswordHasher:
+    """Implements `PasswordHasher` (see `domain/ports/services.py`) with Argon2id."""
 
     def hash(self, plain_password: str) -> str:
-        return _pwd_context.hash(plain_password)
+        return _password_hash.hash(plain_password)
 
     def verify(self, plain_password: str, hashed_password: str) -> bool:
-        return bool(_pwd_context.verify(plain_password, hashed_password))
+        try:
+            return _password_hash.verify(plain_password, hashed_password)
+        except UnknownHashError:
+            # A stored hash in a format this hasher does not know (e.g. a legacy
+            # bcrypt one) must fail the login with 401, not crash it with a 500.
+            return False
