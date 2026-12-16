@@ -42,7 +42,7 @@ from seed_example import seed_example_catalogue
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.adapters.outbound.persistence.database import async_session_factory, engine
 from src.adapters.outbound.persistence.user_repository import SqlAlchemyUserRepository
-from src.adapters.outbound.security.password_hasher import BcryptPasswordHasher
+from src.adapters.outbound.security.password_hasher import Argon2PasswordHasher
 from src.config.logging import configure_logging
 from src.domain.models.user import User, UserRole
 
@@ -79,7 +79,7 @@ MAX_NAME_LENGTH = 255
 class _UserSpec:
     """A user the seed intends to create, before its password is hashed.
 
-    Hashing is deliberately deferred: bcrypt is slow, and a re-run that finds
+    Hashing is deliberately deferred: Argon2 is slow, and a re-run that finds
     the database already seeded must not pay for ten hashes it will throw away.
     """
 
@@ -140,7 +140,7 @@ async def _find_seeded_users(
 
 async def _create_users(
     user_repository: SqlAlchemyUserRepository,
-    password_hasher: BcryptPasswordHasher,
+    password_hasher: Argon2PasswordHasher,
     specs: list[_UserSpec],
 ) -> list[User]:
     """Persist the users. `save()` returns the instance carrying the DB-assigned id."""
@@ -190,7 +190,7 @@ async def _seed_users(session: AsyncSession) -> list[User]:
         )
         return already_seeded
 
-    users = await _create_users(user_repository, BcryptPasswordHasher(), specs)
+    users = await _create_users(user_repository, Argon2PasswordHasher(), specs)
     logger.info(
         "seed_users_completed",
         users=len(users),

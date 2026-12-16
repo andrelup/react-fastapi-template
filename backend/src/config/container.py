@@ -19,7 +19,7 @@ from src.adapters.outbound.persistence.example.item_repository import SqlAlchemy
 from src.adapters.outbound.persistence.example.tag_repository import SqlAlchemyTagRepository
 from src.adapters.outbound.persistence.user_repository import SqlAlchemyUserRepository
 from src.adapters.outbound.security.jwt_token_service import JwtTokenService
-from src.adapters.outbound.security.password_hasher import BcryptPasswordHasher
+from src.adapters.outbound.security.password_hasher import Argon2PasswordHasher
 from src.config.settings import settings
 from src.domain.ports.example.repositories import (
     CollectionRepository,
@@ -41,8 +41,8 @@ def get_user_repository(session: AsyncSession = Depends(get_db_session)) -> User
 
 @lru_cache
 def get_password_hasher() -> PasswordHasher:
-    """Provide the bcrypt-backed `PasswordHasher` implementation (stateless)."""
-    return BcryptPasswordHasher()
+    """Provide the Argon2-backed `PasswordHasher` implementation (stateless)."""
+    return Argon2PasswordHasher()
 
 
 @lru_cache

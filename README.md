@@ -376,7 +376,9 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 **Lo que ya trae:**
 
-- Contraseñas guardadas con bcrypt y JWT con el algoritmo fijado.
+- Contraseñas guardadas con Argon2 y JWT con el algoritmo fijado. Si vienes de una
+  copia anterior con hashes bcrypt, esos usuarios reciben 401: recrea la base de
+  desarrollo.
 - Secretos y direcciones sin valor por defecto en el código; si falta uno, la
   plataforma no arranca, y el error no imprime los valores leídos.
 - CORS limitado a los orígenes del `.env`.
@@ -405,12 +407,6 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 **Límites de las dependencias actuales:**
 
-- `python-jose` 3.5.0 tiene una vulnerabilidad crítica sin versión corregida
-  (CVE-2026-85394). Afecta a quien verifica sin restringir los algoritmos y con
-  claves asimétricas; aquí se usa HS256 y está fijado, pero revísalo si cambias a
-  RS256 o a un proveedor de identidad.
-- bcrypt solo tiene en cuenta los primeros 72 bytes de la contraseña, aunque el
-  registro acepta hasta 128 caracteres.
 - Las dependencias transitivas de Python no están fijadas, y Trivy no avisa de las
   vulnerabilidades que aún no tienen parche (`ignore-unfixed`).
 

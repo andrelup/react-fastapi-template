@@ -21,7 +21,7 @@ La comunicación entre ambas zonas ocurre siempre a través de **ports**: interf
   FastAPI   ───► │  services/  ──usa──►  ports/ (Protocol)  │ ◄─── SQLAlchemy
   routers        │  (casos de uso)       (interfaces)       │      repositorios
                  │        │                                 │
-  middleware ──► │        ▼                                 │ ◄─── bcrypt / JWT
+  middleware ──► │        ▼                                 │ ◄─── Argon2 / JWT
   (auth, errors) │     models/  +  exceptions.py            │
                  │  (entidades puras)                       │
                  └──────────────────────────────────────────┘
@@ -74,7 +74,7 @@ backend/src/
 │   └── outbound/                    # ← SALIDA: el dominio llama al mundo
 │       ├── persistence/             #    ORM SQLAlchemy + repositorios + database.py
 │       │   └── example/             #    ORM del catálogo de ejemplo (item, collection, tag)
-│       └── security/                #    bcrypt (hasher), python-jose (JWT)
+│       └── security/                #    Argon2 (hasher), PyJWT (JWT)
 │
 ├── config/
 │   ├── settings.py                  #    Pydantic Settings (variables de entorno)
@@ -248,7 +248,7 @@ Chuleta de decisión — "quiero hacer X → el fichero va en Y":
 | Una regla de negocio o caso de uso | `domain/services/<contexto>_service.py` | El negocio vive junto, testeable sin infraestructura. |
 | Un error de negocio (ej. "sin stock") | `domain/exceptions.py` | El dominio expresa el fallo; el HTTP status lo decide el middleware. |
 | Guardar/leer algo de la BD | Port en `domain/ports/repositories.py` + implementación en `adapters/outbound/persistence/<x>_repository.py` | El dominio define el contrato; SQLAlchemy queda fuera del hexágono. |
-| Llamar a un servicio externo (email, pasarela de pago, almacenamiento...) | Port en `domain/ports/services.py` + adaptador en su propio subpaquete de `adapters/outbound/` | Igual que la persistencia: contrato dentro, tecnología fuera. Ejemplo real: `PasswordHasher` y `TokenService` son ports, y bcrypt/python-jose viven en `adapters/outbound/security/`. |
+| Llamar a un servicio externo (email, pasarela de pago, almacenamiento...) | Port en `domain/ports/services.py` + adaptador en su propio subpaquete de `adapters/outbound/` | Igual que la persistencia: contrato dentro, tecnología fuera. Ejemplo real: `PasswordHasher` y `TokenService` son ports, y Argon2/PyJWT viven en `adapters/outbound/security/`. |
 | Una tabla nueva o columna nueva | `adapters/outbound/persistence/sqlalchemy_models.py` + migración en `alembic/versions/` | El esquema de BD es un detalle del adaptador de persistencia. |
 | Un endpoint nuevo | `adapters/inbound/api/<contexto>_router.py` | Los routers son adaptadores de entrada, finos. |
 | El formato del JSON de entrada/salida | `adapters/inbound/schemas/<contexto>_schemas.py` | El contrato HTTP es cosa del adaptador, no del dominio. |
