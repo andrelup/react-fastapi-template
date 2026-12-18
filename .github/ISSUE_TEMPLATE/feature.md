@@ -1,29 +1,29 @@
 ---
-name: Mejora
-about: Propón una funcionalidad nueva o un cambio en una existente
+name: Feature request
+about: Propose a new feature or a change to an existing one
 title: "feat(<backend|frontend|infra|ci>): "
 labels: enhancement
 ---
 
 <!--
-Título: el scope es el módulo afectado (o ninguno, si es transversal); el resto,
-en español, describe lo que se entrega y va sin punto final.
-Ejemplo: feat(backend): búsqueda de items por texto
+Title: the scope is the affected module (or none, if the change cuts across the
+monorepo); the rest describes what gets delivered and has no trailing period.
+Example: feat(backend): full-text search for items
 -->
 
-## Descripción
+## Description
 
-<!-- Qué falta o qué limita hoy, y por qué merece la pena cambiarlo. Nombra los ficheros o componentes afectados si los conoces. -->
+<!-- What is missing or limiting today, and why it is worth changing. Name the affected files or components if you know them. -->
 
-## Tareas
+## Tasks
 
-- [ ] <!-- Paso concreto y comprobable: modelo, migración, endpoint, pantalla, documentación… -->
-- [ ] Tests de lo nuevo (cobertura mínima del 80 %)
+- [ ] <!-- A concrete, verifiable step: model, migration, endpoint, screen, documentation… -->
+- [ ] Tests for what is new (minimum coverage 80 %)
 
-## Criterio de aceptación
+## Acceptance criteria
 
-<!-- Una afirmación comprobable por alguien que no ha escrito el código: en este escenario, el sistema hace esto. -->
+<!-- One statement that someone who did not write the code can check: in this scenario, the system does this. -->
 
-## Referencia
+## Reference
 
-<!-- Opcional: issue o PR relacionada, documentación externa. Borra la sección si no hay nada. -->
+<!-- Optional: related issue or PR, external documentation. Delete the section if there is nothing. -->

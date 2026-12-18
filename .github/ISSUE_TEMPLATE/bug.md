@@ -1,39 +1,39 @@
 ---
-name: Fallo
-about: Algo no funciona como debería
+name: Bug report
+about: Something does not work as it should
 title: "fix(<backend|frontend|infra|ci>): "
 labels: bug
 ---
 
 <!--
-Si es una vulnerabilidad, no abras una issue: avísala en privado desde la pestaña
-Security del repositorio, con Report a vulnerability (ver SECURITY.md).
+If it is a vulnerability, do not open an issue: report it privately from the
+repository's Security tab, with Report a vulnerability (see SECURITY.md).
 
-Título: el scope es el módulo afectado; el resto, en español y sin punto final.
-Ejemplo: fix(frontend): la redirección tras el login pierde la ruta pedida
+Title: the scope is the affected module; the rest has no trailing period.
+Example: fix(frontend): the redirect after login loses the requested route
 -->
 
-## Descripción
+## Description
 
-<!-- Qué pasa hoy y por qué es un problema. Nombra los ficheros o componentes afectados si los conoces. -->
+<!-- What happens today and why it is a problem. Name the affected files or components if you know them. -->
 
-**Pasos para reproducirlo:**
+**Steps to reproduce:**
 
 1.
 2.
 3.
 
-**Qué esperabas que pasara:**
+**Expected behaviour:**
 
-**Qué pasa en realidad:** <!-- Pega el error o el log relevante, sin secretos ni valores del .env. -->
+**Actual behaviour:** <!-- Paste the relevant error or log, without secrets or values from the .env. -->
 
-**Entorno:** <!-- Rama o commit, sistema operativo, versiones de Python y Node, navegador si aplica. -->
+**Environment:** <!-- Branch or commit, operating system, Python and Node versions, browser if relevant. -->
 
-## Tareas
+## Tasks
 
-- [ ] <!-- Paso concreto y comprobable para corregirlo -->
-- [ ] Test que reproduce el fallo y pasa con la corrección
+- [ ] <!-- A concrete, verifiable step to fix it -->
+- [ ] A test that reproduces the bug and passes with the fix
 
-## Criterio de aceptación
+## Acceptance criteria
 
-<!-- Una afirmación comprobable por alguien que no ha escrito el código: en este escenario, el sistema hace esto. -->
+<!-- One statement that someone who did not write the code can check: in this scenario, the system does this. -->

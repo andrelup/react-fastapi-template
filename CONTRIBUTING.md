@@ -10,10 +10,11 @@ vulnerability, **do not open an issue**: follow the [security policy](SECURITY.m
 
 ## Languages
 
-The code, its comments and the commit messages are in English. Issues, pull requests, the UI
-copy and the human-facing docs (the four `README.md` files, the ADRs in `docs/adr/` and the guide
-in `backend/docs/`) are in Spanish. This guide, the security policy and the code of conduct are
-in English so that anyone can read them.
+The code, its comments and the commit messages are in English, and so are this guide, the
+security policy, the code of conduct and the issue and pull request templates, so that anyone can
+read them. You can write your issue or pull request in English or in Spanish. The UI copy and the
+other human-facing docs (the four `README.md` files, the ADRs in `docs/adr/` and the guide in
+`backend/docs/`) are in Spanish.
 
 ## Setting up the environment
 
@@ -43,12 +44,13 @@ The details, the `make setup` variants and the development credentials are in th
 
 Every change starts from an issue and ends in a pull request against `develop` that closes it.
 
-1. **The issue.** Check whether it already exists; if not, open it with the bug or the feature
-   template. The title carries the Conventional Commits prefix and is written in Spanish
-   (`fix(frontend): la redirección tras el login pierde la ruta`), and the body has three
-   sections: **Descripción** (what happens today and why it is a problem), **Tareas** (concrete,
-   verifiable steps, tests included) and **Criterio de aceptación** (a statement that someone who
-   did not write the code can check). Before starting on something big, comment on the issue
+1. **The issue.** Check whether it already exists; if not, open it with the bug report or the
+   feature request template. The title carries the Conventional Commits prefix
+   (`fix(frontend): the redirect after login loses the requested route`), and the body has three
+   sections: **Description** (what happens today and why it is a problem), **Tasks** (concrete,
+   verifiable steps, tests included) and **Acceptance criteria** (a statement that someone who
+   did not write the code can check). The maintainer's own issues use the same sections in
+   Spanish: *Descripción*, *Tareas* and *Criterio de aceptación*. Before starting on something big, comment on the issue
    with what you plan to do, so you do not work on something that will not be accepted.
 2. **The branch.** It starts from `develop`, never from `main`, and is named
    `<n>-<issue-title>`. If you have write access to the repo, create it linked to the issue:

@@ -1,31 +1,31 @@
 <!--
-La PR va contra `develop`, nunca contra `main`.
-Título en Conventional Commits y en inglés: feat(backend): add the item search endpoint (#42)
+The PR targets `develop`, never `main`.
+Title in Conventional Commits, in English: feat(backend): add the item search endpoint (#42)
 -->
 
-<!-- El número de la issue. Sin esta línea, la issue no se cierra al fusionar la PR. -->
+<!-- The issue number. Without this line, the issue is not closed when the PR is merged. -->
 
 Closes #
 
-## Qué cambia
+## What changes
 
-<!-- Qué hace la PR y por qué, en pocas líneas. No repitas el diff. -->
+<!-- What the PR does and why, in a few lines. Do not restate the diff. -->
 
-## Qué revisar
+## What to review
 
-<!-- Decisiones discutibles, riesgos, partes donde conviene mirar con calma. -->
+<!-- Debatable decisions, risks, parts that deserve a careful look. -->
 
-## Cómo probarlo
+## How to test it
 
-<!-- Pasos para comprobar el cambio a mano, si hacen falta además de los tests. -->
+<!-- Steps to check the change by hand, if the tests are not enough. -->
 
 ## Checklist
 
-- [ ] La rama sale de `develop` y la PR va contra `develop`
-- [ ] Los commits siguen Conventional Commits, en inglés y con el scope del módulo
-- [ ] Los hooks de `pre-commit` pasan, sin `--no-verify`
-- [ ] `make lint` y `npm --prefix frontend run typecheck` pasan
-- [ ] `make test-back` y `npm --prefix frontend run test:coverage` pasan, con la cobertura por encima del 80 %
-- [ ] El código nuevo tiene tests
-- [ ] La documentación afectada está al día (README, `docs/`, ADR si hay una decisión de arquitectura)
-- [ ] No se sube ningún secreto ni ningún `.env`
+- [ ] The branch starts from `develop` and the PR targets `develop`
+- [ ] The commits follow Conventional Commits, in English and with the module scope
+- [ ] The `pre-commit` hooks pass, without `--no-verify`
+- [ ] `make lint` and `npm --prefix frontend run typecheck` pass
+- [ ] `make test-back` and `npm --prefix frontend run test:coverage` pass, with coverage above 80 %
+- [ ] New code has tests
+- [ ] The affected documentation is up to date (README, `docs/`, an ADR for an architecture decision)
+- [ ] No secret and no `.env` is committed
