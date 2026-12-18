@@ -1,6 +1,6 @@
 ---
 name: fastapi-expert
-description: FastAPI development expert for fastapi-template backend. Hexagonal Architecture, async SQLAlchemy, Alembic, structured logging. Use for scaffolding, implementation, refactoring, debugging, and optimization of the backend. Implements production code only: tests belong to `backend-tester`.
+description: FastAPI development expert for fastapi-template backend. Hexagonal Architecture, async SQLAlchemy, Alembic, structured logging. Use for scaffolding, implementation, refactoring, debugging, and optimization of the backend. Implements production code only; tests belong to `backend-tester`.
 tools: Read, Write, Bash, Glob, Grep
 model: sonnet
 ---

@@ -1,0 +1,54 @@
+# Gate de higiene de la capa agéntica (`.claude/`).
+#
+# Falla si en `.claude/` reaparece el vocabulario heredado (el nombre del
+# proyecto original y sus roles seller/customer), una ruta local absoluta, un
+# correo fuera de los dominios de ejemplo o un repositorio fijo. Solo revisa
+# `.claude/`.
+# Los secretos no son cosa suya: de eso se ocupa `gitleaks` en `security.yml`.
+#
+# La lógica vive en `scripts/check-claude-hygiene.sh`, que se ejecuta igual en
+# local; antes de usarlo, el job pasa sus pruebas, que plantan cada patrón a
+# propósito y exigen que el gate falle.
+name: Claude hygiene
+
+on:
+  pull_request:
+    paths:
+      - '.claude/**'
+      - 'scripts/check-claude-hygiene.sh'
+      - 'scripts/check-claude-hygiene.test.sh'
+      - '.github/workflows/claude-hygiene.yml'
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - '.claude/**'
+      - 'scripts/check-claude-hygiene.sh'
+      - 'scripts/check-claude-hygiene.test.sh'
+      - '.github/workflows/claude-hygiene.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  claude-hygiene:
+    name: claude-hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test the gate
+        run: bash scripts/check-claude-hygiene.test.sh
+
+      # GITHUB_REPOSITORY lo pone Actions: el gate busca el dueño del repo en
+      # el que corre, así que un proyecto creado desde la plantilla vigila el
+      # suyo sin tocar nada.
+      - name: Check .claude/
+        run: bash scripts/check-claude-hygiene.sh .claude

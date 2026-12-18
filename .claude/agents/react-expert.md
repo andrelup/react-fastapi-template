@@ -1,6 +1,6 @@
 ---
 name: react-expert
-description: React development expert for react-template frontend. Bulletproof React Architecture, TypeScript strict, TailwindCSS over shadcn/ui. Use for scaffolding, implementation, refactoring, debugging, and performance optimization of the frontend. Implements production code only: tests belong to `frontend-tester`.
+description: React development expert for react-template frontend. Bulletproof React Architecture, TypeScript strict, TailwindCSS over shadcn/ui. Use for scaffolding, implementation, refactoring, debugging, and performance optimization of the frontend. Implements production code only; tests belong to `frontend-tester`.
 tools: Read, Write, Bash, Glob, Grep
 model: sonnet
 ---
