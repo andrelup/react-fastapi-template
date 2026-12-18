@@ -30,12 +30,15 @@ _configured = False
 _DEVELOPMENT_ALIASES = frozenset({"development", "dev", "local"})
 
 
-def _is_development(environment: str) -> bool:
-    """Whether `environment` should render logs as human-readable console output.
+def is_development(environment: str) -> bool:
+    """Whether `environment` names local development, per `_DEVELOPMENT_ALIASES`.
+
+    Decides the log renderer below, and is what `seed.py` checks before it
+    writes its fixed, known-password accounts to a database.
 
     Compared case-insensitively and stripped, against `_DEVELOPMENT_ALIASES`.
-    An unrecognised value returns False (JSON) on purpose: a typo or a new
-    spelling must never accidentally enable console rendering outside
+    An unrecognised value returns False on purpose: a typo or a new spelling
+    must never accidentally enable console rendering, or the seed, outside
     development.
     """
     return environment.strip().lower() in _DEVELOPMENT_ALIASES
@@ -43,7 +46,7 @@ def _is_development(environment: str) -> bool:
 
 def _select_renderer(environment: str) -> structlog.types.Processor:
     """Pick the final-stage renderer for `environment`."""
-    if _is_development(environment):
+    if is_development(environment):
         return structlog.dev.ConsoleRenderer(colors=True)
     return structlog.processors.JSONRenderer()
 
