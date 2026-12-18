@@ -85,7 +85,7 @@ If you can't infer the phase from context, **ask the user** rather than guessing
 
 ## Step 5 — Create the issue
 
-Write the body to a file first and pass it with `--body-file`. Do **not** inline the body with `-b`: on this Windows/PowerShell setup that mangles the encoding, which is why older issues in the repo lost all their accents ("Descripcion", "Anadir").
+Write the body to a file first and pass it with `--body-file`. Do **not** inline the body with `-b`: on Windows PowerShell that mangles the encoding, which is why older issues in the repo lost all their accents ("Descripcion", "Anadir").
 
 ```bash
 gh issue create \
@@ -113,10 +113,12 @@ Two conventions, and they are not interchangeable:
 **A piece of a larger epic** becomes a real GitHub sub-issue of the parent. The parent then shows the progress bar and the navigable breakdown, and closing a child updates it on its own. The REST endpoint takes the child's **database id**, not its issue number:
 
 ```bash
-R="repos/andrelup/react-fastapi-template"
+R='repos/{owner}/{repo}'
 id=$(gh api "$R/issues/35" --jq .id)
 gh api -X POST "$R/issues/9/sub_issues" -F sub_issue_id="$id"
 ```
+
+`R` is never a literal repository. `{owner}` and `{repo}` are `gh api` placeholders, filled in from the checkout the command runs in (its `origin`, or whatever `gh repo set-default` chose), so a project created from the template files against its own repo. Keep the single quotes, so the shell leaves the braces alone, and run it from inside the repository.
 
 Attach them **in dependency order**: the panel renders them in the order they were added, so the list doubles as the plan of execution. `gh api "$R/issues/9/sub_issues"` lists what is already attached.
 
