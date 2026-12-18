@@ -59,12 +59,54 @@ describe('HomePage', () => {
     expect(screen.getByRole('heading', { name: 'Hola' })).toBeInTheDocument();
   });
 
+  it('shows the name, email and role of the session in a profile card', async () => {
+    const { apiClient } = await import('@/lib/api-client');
+    vi.mocked(apiClient.get).mockResolvedValueOnce(rawEditorUser);
+    window.localStorage.setItem('auth-token', JSON.stringify('test-token'));
+
+    renderHomePage();
+
+    expect(await screen.findByText('ada@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.getByLabelText('Rol: Editor')).toHaveTextContent('Editor');
+  });
+
+  it.each([
+    ['admin', 'Administrador'],
+    ['editor', 'Editor'],
+    ['viewer', 'Lector'],
+  ])('labels the %s role as %s', async (role, label) => {
+    const { apiClient } = await import('@/lib/api-client');
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ ...rawViewerUser, role });
+    window.localStorage.setItem('auth-token', JSON.stringify('test-token'));
+
+    renderHomePage();
+
+    expect(await screen.findByLabelText(`Rol: ${label}`)).toHaveTextContent(label);
+  });
+
+  it('shows no profile card or role before the session is known', () => {
+    renderHomePage();
+
+    expect(screen.queryByLabelText(/^Rol:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/@example\.com/)).not.toBeInTheDocument();
+  });
+
   it('links to the catalogue', () => {
     renderHomePage();
 
     expect(screen.getByRole('link', { name: 'Explorar catálogo' })).toHaveAttribute(
       'href',
       '/items',
+    );
+  });
+
+  it('links to the UI components catalogue', () => {
+    renderHomePage();
+
+    expect(screen.getByRole('link', { name: 'Ver componentes UI' })).toHaveAttribute(
+      'href',
+      '/components-ui',
     );
   });
 });

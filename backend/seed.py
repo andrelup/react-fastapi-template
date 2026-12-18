@@ -21,6 +21,10 @@ below ever changes, and so the permission matrix in `ItemService` /
 owning its own items, is what proves one editor cannot write another editor's
 catalogue entries.
 
+It only runs in development: outside a `_DEVELOPMENT_ALIASES` environment
+(`src/config/logging.py`) it exits with an error before it opens a session,
+because every account it creates shares one published password.
+
 The script is idempotent: it is keyed on a fixed Faker seed (plus the four
 fixed emails above), so the accounts it would create are the same on every
 run. If any of them is already in the database, user creation is a no-op
@@ -43,7 +47,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.adapters.outbound.persistence.database import async_session_factory, engine
 from src.adapters.outbound.persistence.user_repository import SqlAlchemyUserRepository
 from src.adapters.outbound.security.password_hasher import Argon2PasswordHasher
-from src.config.logging import configure_logging
+from src.config.logging import configure_logging, is_development
+from src.config.settings import settings
 from src.domain.models.user import User, UserRole
 
 configure_logging()
@@ -217,8 +222,27 @@ async def _run() -> None:
         await engine.dispose()
 
 
+def _refuse_outside_development(environment: str) -> None:
+    """Exit, before any database access, unless `environment` is development.
+
+    The seed writes accounts whose password is in this file and in the README,
+    so a seed run against a staging or production database is a backdoor, not
+    a fixture. Raising `SystemExit` with a message gives a non-zero exit code
+    and tells the developer why, without a traceback.
+    """
+    if is_development(environment):
+        return
+    logger.error("seed_refused", environment=environment)
+    raise SystemExit(
+        f"seed.py solo se ejecuta en desarrollo, y ENVIRONMENT es {environment!r}. "
+        "Crea cuentas con una contraseña conocida: no lo lances contra una base real. "
+        "Si es tu base local, pon ENVIRONMENT=development en el .env."
+    )
+
+
 def main() -> None:
-    """Entry point for `make seed`."""
+    """Entry point for `make seed`. Refuses to run outside development."""
+    _refuse_outside_development(settings.environment)
     asyncio.run(_run())
 
 

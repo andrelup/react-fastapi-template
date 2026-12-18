@@ -53,7 +53,10 @@ backend/tests/integration/test_collection_repository.py
 backend/tests/integration/test_tag_repository.py
 backend/tests/integration/test_optimistic_locking.py
 backend/tests/fakes/fake_collection_repository.py
+backend/tests/unit/test_seed_guard.py
 ```
+
+The last one tests `seed.py`, which is sample data too.
 
 **The template files that reference the sample.** A handful of template modules name the example on
 purpose — router registrations, a couple of providers, the navigation entries in `navigation.ts`.
@@ -63,14 +66,14 @@ with the `catalog` / `mine` rules of `useNavEntryActive.ts`, is sample code that
 
 ## Deleting it
 
-This is what `scripts/init-template.sh --no-example` automates (issue #14, not written yet). Done by
-hand, in this order. The steps that delete or update tests are done by `backend-tester` /
-`frontend-tester`; the rest, by the implementing agents.
+`scripts/init-template.sh --no-example` does all of this in one go; see [The script](#the-script)
+below for how it maps onto the steps. Done by hand, in this order. The steps that delete or update
+tests are done by `backend-tester` / `frontend-tester`; the rest, by the implementing agents.
 
 **Backend — delete**
 
 1. `rm -rf` each of the six backend `example/` directories listed above.
-2. Delete the twelve test files listed above. `backend/tests/fakes/` is then empty except for its
+2. Delete the thirteen test files listed above. `backend/tests/fakes/` is then empty except for its
    `__init__.py`; leave the package, it is where the next fake with two consumers goes.
 3. `rm backend/seed.py backend/seed_example.py`. Both halves of the seed go, the fixed accounts
    included: they are sample data too. Steps 18-21 unwire them.
@@ -80,12 +83,17 @@ hand, in this order. The steps that delete or update tests are done by `backend-
 4. `backend/alembic/env.py` — delete the marked import:
    `from src.adapters.outbound.persistence import example  # noqa: F401`, which carries the comment
    saying so.
-5. `backend/alembic/versions/d5d3e24a6992_create_initial_schema.py` — remove the `items`,
-   `collections`, `tags`, `item_tags` and `item_collections` tables from `upgrade()` and their drops
-   from `downgrade()`. The revision is shared with the template's `users` table, so it is edited,
-   never deleted. Delete `a3f1c9b2d7e4_drop_items_slug.py` beside it: it only alters the sample's
-   `items` table, so without that table it has nothing left to run against, and the initial revision
-   becomes the head again.
+5. `backend/alembic/versions/` — add a revision that drops the sample's five tables, and leave
+   `d5d3e24a6992` and `a3f1c9b2d7e4` untouched. It is already written:
+   `scripts/init-template/e7b4c2a9f1d3_drop_example_catalogue.py`, with a fixed id and
+   `down_revision = "a3f1c9b2d7e4"`; copy it into `backend/alembic/versions/`. Do not autogenerate
+   it: autogenerate needs the database up and mints a different id on every run. Its `upgrade()`
+   drops `item_collections`, `item_tags`, `items`, `tags` and `collections` with their indexes,
+   then deletes the seeded accounts (every `users` row on `example.com`); its `downgrade()`
+   recreates the five tables, empty, and not the accounts. That restores the schema, not the code:
+   the way back from these steps is `git checkout`, not `alembic downgrade`. Editing
+   `d5d3e24a6992` instead would leave a clean schema to whoever clones from scratch, but strand the
+   five tables in every database that had already been migrated.
 6. `backend/src/main.py` — drop `include_router(item_router)`, `include_router(collection_router)`
    and `include_router(tag_router)`, and their imports.
 7. `backend/src/config/container.py` — drop the six providers: `get_item_repository`,
@@ -103,7 +111,7 @@ hand, in this order. The steps that delete or update tests are done by `backend-
 10. `rm -rf frontend/src/features/example/`.
 11. Delete the example pages under `frontend/src/app/pages/`: `ItemsPage.tsx`, `ItemDetailPage.tsx`,
     `ItemFormPage.tsx`, `CollectionsPage.tsx`, `CollectionDetailPage.tsx` and
-    `CollectionFormPage.tsx`.
+    `CollectionFormPage.tsx`, and `ItemsPage.test.tsx` beside them.
 
 **Frontend — edit**
 
@@ -119,7 +127,8 @@ hand, in this order. The steps that delete or update tests are done by `backend-
     which only exist for the two entries that share `/items`. They are the only values of the
     `active` union (`NavActiveRule`) in `navigation.ts`, so the type and the `active` field go with
     them and the hook is left with its final `matchPath` line.
-15. `frontend/src/app/pages/HomePage.tsx` — drop the link to the catalogue.
+15. `frontend/src/app/pages/HomePage.tsx` — drop the «Explorar catálogo» link. The rest of the
+    page is template: the session's name, email and role, and the link to `/components-ui`.
 16. Update the tests that assert on what was removed: `navigation.test.ts` (which also imports
     `MY_ITEMS_PATH`), `Sidebar.test.tsx`, `MobileTabBar.test.tsx`, `MobileAccountDrawer.test.tsx`,
     `useNavEntryActive.test.tsx` and `HomePage.test.tsx`. In `navigation-parity.test.tsx` lower the
@@ -140,20 +149,52 @@ hand, in this order. The steps that delete or update tests are done by `backend-
     without this step.
 20. `backend/pyproject.toml` — drop `faker` from the dev extra and `seed.py` from
     `[tool.coverage.run] omit`. Delete `.claude/agents/db-seeder.md`, whose only job is that file,
-    and drop `make seed` from the prose that mentions it (`git grep -n "make seed"`).
-21. `frontend/e2e/tests/auth.spec.ts` — it logs in as `viewer@example.com`, a seeded account. Point
-    it at an account of your own, or delete it with the sample.
+    and its entry in the root `CLAUDE.md`, and drop `make seed` from the prose that mentions it
+    (`git grep -n "make seed"`), the «Credenciales de desarrollo» section of the root `README.md`
+    included.
+21. `frontend/e2e/tests/auth.spec.ts` — it logs in as `viewer@example.com`, a seeded account. Make
+    it register the account it logs in with, or delete it with the sample.
 
 Then `make lint && make test` must pass, and the backend must still start with auth and health
 alone. `make lint` and `make test` do not run the E2E specs, so step 21 does not announce itself.
 
-A database that was already migrated keeps the seeded accounts and the sample's tables, and its
-`alembic_version` points at the revision step 5 deleted. Recreate the development volume
-(`docker compose --env-file ../.env --profile prod down -v` from `infra/`, which deletes **all** its
-data), then `make dev` and `make migrate`. After that there are no accounts: the first
-user is created through registration. The form always creates a `viewer`; any other role is passed
+A database that was already migrated and seeded moves forward with `make migrate`, which runs the
+revision of step 5: the sample's tables and the seeded accounts go, and the `users` table and the
+accounts registered by hand stay (unless they are on `example.com`). After that the first user is
+created through registration. The form always creates a `viewer`; any other role is passed
 to `POST /auth/register` until the project closes it
 (`docs/adr/0003-roles-y-registro-abierto.md`).
+
+## The script
+
+`scripts/init-template.sh --no-example` runs the steps above from three pieces, and they have to
+move with this document:
+
+- **What it deletes** (steps 1-3, 10, 11, 17, the agent of step 20) is the `EXAMPLE_PATHS` list at
+  the top of the script.
+- **What it edits** (steps 4, 6-9, 12-16, 18-21) is one unified diff,
+  `scripts/init-template/no-example.patch`, applied with `git apply`. It holds the template files
+  only, never the deleted ones.
+- **The revision of step 5** is `scripts/init-template/e7b4c2a9f1d3_drop_example_catalogue.py`,
+  which the script copies into `backend/alembic/versions/` and then applies with
+  `alembic upgrade head` if `.venv`, `.env` and the database are there. If they are not, it leaves
+  the file in place and warns that `make migrate` is still to run.
+
+Every check runs before the first change, the patch included (`git apply --check`), so a run that
+cannot finish leaves the tree untouched. The script refuses a tree with uncommitted changes, and a
+second run: the way back is `git checkout`. Once it has run, it deletes the patch and the revision
+template, which have nothing left to apply to.
+
+**When you change a template file the patch edits**, the patch can stop applying, and the script
+says so and stops. Regenerate it from a copy of the repository: delete the `EXAMPLE_PATHS` there and
+commit, make the edits of the steps above by hand until `make lint && make test` pass, and save
+`git add -N . && git diff -U1` over `scripts/init-template/no-example.patch` (`add -N` makes the
+diff include new files, such as the e2e page object). The
+same goes for a new reference from the template to the sample: it is a new hunk in the patch, or a
+new path in `EXAMPLE_PATHS`, and a new line in this document.
+
+What it leaves alone: the documents that describe the sample, this one included, and the
+`CLAUDE.md` trees that list its folders. They are prose about a removed sample, not code that breaks.
 
 ## One thing that looks like a step and is not
 

@@ -66,6 +66,22 @@ Los dos proyectos son **independientes** y se comunican exclusivamente a través
 
 Requisitos: **Python 3.12+**, **Node.js 24** (la versión mayor de `frontend/.nvmrc`), **Docker** y **Docker Compose**.
 
+### Primer paso: personalizar la plantilla
+
+Si has creado el repositorio con **Use this template**, antes de nada dale su nombre y, si no vas a
+partir del catálogo de ejemplo, quítalo:
+
+```bash
+scripts/init-template.sh --name mi-proyecto --no-example
+```
+
+`--name` sustituye el nombre de la plantilla en todo el árbol: paquetes, imágenes, contenedores,
+base de datos, `APP_NAME` y documentación. `--no-example` borra el catálogo de ejemplo y el seed, y
+añade la migración que tira sus tablas, siguiendo [docs/the-example-domain.md](./docs/the-example-domain.md).
+Las dos opciones son independientes, cada una se aplica una sola vez y el script exige un árbol sin
+cambios pendientes: revisa el resultado con `git diff` y confírmalo. En Windows, lánzalo desde Git
+Bash.
+
 ### Getting started (un solo comando)
 
 ```bash
