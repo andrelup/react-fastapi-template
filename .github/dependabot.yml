@@ -1,0 +1,48 @@
+# Dependabot: actualizaciones de versión de los tres ecosistemas del monorepo.
+#
+# Sin `groups` a propósito: las dependencias directas se actualizan de una en
+# una, una PR por dependencia, y cada cambio se revisa por separado
+# (docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md). Las
+# indirectas, como los paquetes del sistema de las imágenes base, no se siguen
+# aquí: solo tienen que pasar los escaneos de `security.yml`.
+#
+# Las PR van contra `develop`, la rama de integración, y sus jobs de tests leen
+# el secret `CI_DOTENV`: las PR de Dependabot no ven los secrets de Actions, así
+# que tiene que existir también en Settings > Secrets and variables >
+# Dependabot.
+version: 2
+
+updates:
+  # Backend: las versiones fijadas con `==` en backend/pyproject.toml.
+  - package-ecosystem: pip
+    directory: /backend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    labels:
+      - backend
+    commit-message:
+      prefix: chore(backend)
+
+  # Frontend: frontend/package.json y su package-lock.json.
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    labels:
+      - frontend
+    commit-message:
+      prefix: chore(frontend)
+
+  # Las acciones de .github/workflows/. Las de security.yml están fijadas por
+  # SHA con la versión en un comentario: Dependabot actualiza los dos.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    labels:
+      - CI/CD
+    commit-message:
+      prefix: ci
