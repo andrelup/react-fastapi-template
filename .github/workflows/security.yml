@@ -330,15 +330,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The three scans below share one Trivy cache directory: the first one
-      # downloads the vulnerability DB and the others reuse it from disk.
-      # `exit-code: 1` makes each scan fail the step on any finding, and the
-      # later steps use `!cancelled()` so they still run: all three scans and
-      # uploads happen, and the job ends red if any of them found something.
-      # `limit-severities-for-sarif` applies the severity filter to the SARIF
-      # too, and `ignore-unfixed` skips findings that have no patch yet.
+      # How this job reports and blocks. Each of the three scans (filesystem,
+      # backend image, frontend image) writes a JSON report with every critical
+      # and high finding, patched or not, and never fails the step
+      # (`exit-code` is left out). Then:
+      #   - `trivy convert` turns each JSON into the SARIF that goes to the
+      #     Security tab, so unpatched findings are reported there too.
+      #   - the last step reads the same JSON and fails the job when a
+      #     vulnerability has a fixed version (Trivy's `ignore-unfixed` kept
+      #     exactly those) or when there is a secret. It runs after all three
+      #     scans, so one finding never hides the others. `scanners` is spelled
+      #     out (it is Trivy's default) because the gate reads exactly those
+      #     two kinds of result.
+      # One JSON scan per target, instead of one for the SARIF and another for
+      # the gate, because the SARIF does not carry the fixed version as a field
+      # (only inside its message text), and two scans of the same image could
+      # disagree if the vulnerability DB updated between them.
       #
-      # backend/ has no lockfile, so this scan only reads
+      # The three scans share one Trivy cache directory: the first one
+      # downloads the vulnerability DB and the others reuse it from disk. The
+      # inputs of each trivy-action call stay in that call (the action writes
+      # them to a file it deletes at the end), so one scan does not leak its
+      # options into the next.
+      #
+      # backend/ has no lockfile, so the filesystem scan only reads
       # frontend/package-lock.json; the Python dependencies are checked by the
       # image scan, which reads the installed packages.
       - name: Scan the filesystem
@@ -347,19 +362,10 @@ jobs:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: fs
           scan-ref: .
-          format: sarif
-          output: trivy-fs.sarif
+          format: json
+          output: trivy-fs.json
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          limit-severities-for-sarif: true
-          exit-code: '1'
-
-      - name: Upload the filesystem SARIF
-        if: always() && hashFiles('trivy-fs.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
-        with:
-          sarif_file: trivy-fs.sarif
-          category: trivy-fs
+          scanners: vuln,secret
 
       # Plain `docker build`, no push. A Dockerfile that stops building turns
       # the job red here, and this is the only place in CI that builds them.
@@ -384,12 +390,39 @@ jobs:
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: ${{ env.BACKEND_IMAGE }}
-          format: sarif
-          output: trivy-backend.sarif
+          format: json
+          output: trivy-backend.json
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          limit-severities-for-sarif: true
-          exit-code: '1'
+          scanners: vuln,secret
+
+      - name: Scan the frontend image
+        if: ${{ !cancelled() && steps.build-frontend.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ env.FRONTEND_IMAGE }}
+          format: json
+          output: trivy-frontend.json
+          severity: CRITICAL,HIGH
+          scanners: vuln,secret
+
+      # `trivy` is on the PATH because the action installed it.
+      - name: Convert the reports to SARIF
+        if: ${{ !cancelled() }}
+        run: |
+          for target in fs backend frontend; do
+            [ -f "trivy-$target.json" ] || continue
+            trivy convert --format sarif --output "trivy-$target.sarif" "trivy-$target.json"
+          done
+
+      # The categories are what let GitHub close an alert by itself when the
+      # dependency goes away, so keep them stable.
+      - name: Upload the filesystem SARIF
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
 
       - name: Upload the backend image SARIF
         if: always() && hashFiles('trivy-backend.sarif') != ''
@@ -398,19 +431,6 @@ jobs:
           sarif_file: trivy-backend.sarif
           category: trivy-backend-image
 
-      - name: Scan the frontend image
-        if: ${{ !cancelled() && steps.build-frontend.outcome == 'success' }}
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          image-ref: ${{ env.FRONTEND_IMAGE }}
-          format: sarif
-          output: trivy-frontend.sarif
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          limit-severities-for-sarif: true
-          exit-code: '1'
-
       - name: Upload the frontend image SARIF
         if: always() && hashFiles('trivy-frontend.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
@@ -418,26 +438,89 @@ jobs:
           sarif_file: trivy-frontend.sarif
           category: trivy-frontend-image
 
-      # SARIF is not readable in a log, so list what the scans found here and
-      # in the job summary. It reports; the scan steps above are what fail.
-      - name: List the findings
+      # The gate. It fails the job on a finding that has a fixed version (what
+      # `ignore-unfixed` used to keep) and on any secret, which has no "fixed"
+      # state. A vulnerability without a fix is only listed, here and in the
+      # Security tab. Both lists go to the job summary.
+      # `shell: bash` matters: it adds `pipefail`, so a failing `jq` in a
+      # pipeline fails the step instead of yielding an empty list that passes.
+      # A report that is not a Trivy report also fails the step. A report that
+      # is missing means its scan or build step already failed (red job).
+      - name: Fail on findings that have a fix
         if: ${{ !cancelled() }}
+        shell: bash
         run: |
-          for sarif in trivy-fs.sarif trivy-backend.sarif trivy-frontend.sarif; do
-            [ -f "$sarif" ] || continue
-            rows=$(jq -r '
-              .runs[0].results[]?
-              | [.ruleId, .level, (.locations[0].physicalLocation.artifactLocation.uri // "-"),
-                 (.message.text | gsub("\n"; "; "))]
-              | @tsv' "$sarif")
-            [ -n "$rows" ] || continue
+          # $1 = report, $2 = true for findings with a fixed version.
+          vulns() {
+            jq -r --argjson fixed "$2" '
+              .Results[]? | .Target as $t | .Vulnerabilities[]?
+              | select(((.FixedVersion // "") != "") == $fixed)
+              | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion,
+                 (.FixedVersion // "-"), $t]
+              | @tsv' "$1" | sort -u
+          }
+          # The match itself is left out: it is the secret.
+          secrets() {
+            jq -r '
+              .Results[]? | .Target as $t | .Secrets[]?
+              | [.Severity, .RuleID, ($t + ":" + (.StartLine | tostring)), .Title]
+              | @tsv' "$1" | sort -u
+          }
+          vuln_table() {
+            echo "| Severity | Vulnerability | Package | Installed | Fixed in | Target |"
+            echo "|---|---|---|---|---|---|"
+            printf '%s\n' "$1" | awk -F '\t' '{ printf "| %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6 }'
+          }
+          secret_table() {
+            echo "| Severity | Rule | Location | Title |"
+            echo "|---|---|---|---|"
+            printf '%s\n' "$1" | awk -F '\t' '{ printf "| %s | %s | %s | %s |\n", $1, $2, $3, $4 }'
+          }
+          count() { if [ -z "$1" ]; then echo 0; else printf '%s\n' "$1" | wc -l; fi; }
+
+          blocking=0
+          for target in fs backend frontend; do
+            report="trivy-$target.json"
+            [ -f "$report" ] || continue
+            if ! jq -e '.Results // [] | type == "array"' "$report" > /dev/null; then
+              echo "::error::$report is not a valid Trivy report."
+              exit 1
+            fi
+            fixable=$(vulns "$report" true)
+            unfixed=$(vulns "$report" false)
+            leaked=$(secrets "$report")
+            n_fixable=$(count "$fixable")
+            n_unfixed=$(count "$unfixed")
+            n_secrets=$(count "$leaked")
+            blocking=$((blocking + n_fixable + n_secrets))
+
             {
-              echo "### $sarif"
+              echo "### Trivy: $target"
               echo
-              echo "| Rule | Level | Target | Message |"
-              echo "|---|---|---|---|"
-              printf '%s\n' "$rows" | awk -F '\t' '{ printf "| %s | %s | %s | %s |\n", $1, $2, $3, $4 }'
+              echo "**Vulnerabilities with a fix ($n_fixable)**: these fail the job."
+              echo
+              if [ "$n_fixable" -gt 0 ]; then vuln_table "$fixable"; else echo "None."; fi
+              echo
+              echo "**Secrets ($n_secrets)**: these fail the job."
+              echo
+              if [ "$n_secrets" -gt 0 ]; then secret_table "$leaked"; else echo "None."; fi
+              echo
+              echo "**Vulnerabilities without a fix ($n_unfixed)**: reported in the Security tab, they do not fail the job."
+              echo
+              if [ "$n_unfixed" -gt 0 ]; then vuln_table "$unfixed"; else echo "None."; fi
+              echo
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "== $sarif"
-            printf '%s\n' "$rows" | awk -F '\t' '{ printf "  %s  %s  %s\n", $1, $2, $3 }'
+
+            echo "== $target: $n_fixable with a fix, $n_secrets secrets, $n_unfixed without a fix"
+            [ "$n_fixable" -eq 0 ] || printf '%s\n' "$fixable" | awk -F '\t' '{ printf "  FIX     %s  %s  %s %s -> %s\n", $1, $2, $3, $4, $5 }'
+            [ "$n_secrets" -eq 0 ] || printf '%s\n' "$leaked" | awk -F '\t' '{ printf "  SECRET  %s  %s  %s\n", $1, $2, $3 }'
+            [ "$n_unfixed" -eq 0 ] || printf '%s\n' "$unfixed" | awk -F '\t' '{ printf "  no fix  %s  %s  %s %s\n", $1, $2, $3, $4 }'
+            if [ "$n_unfixed" -gt 0 ]; then
+              echo "::warning title=Trivy $target::$n_unfixed critical or high vulnerabilities without a fix; see the job summary and the Security tab."
+            fi
           done
+
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::$blocking critical or high finding(s) to fix: vulnerabilities with a fix available, or secrets."
+            exit 1
+          fi

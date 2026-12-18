@@ -301,7 +301,11 @@ encuentran acaba como SARIF en la pestaña *Security* del repositorio:
   escanea el sistema de ficheros y las dos imágenes. Es el único sitio de CI que
   comprueba que los `Dockerfile` construyen, así que uno roto sale en rojo.
   `backend/` no tiene lockfile: las dependencias de Python solo se ven al
-  escanear su imagen.
+  escanear su imagen. Separa avisar de bloquear: todas las vulnerabilidades
+  críticas y altas llegan a la pestaña *Security* (SARIF), tengan parche o no,
+  pero el job solo falla si alguna tiene versión corregida o si hay un secreto.
+  El resumen del job las lista por separado. Las que no tienen parche salen
+  como aviso y su alerta se cierra sola cuando la dependencia desaparece.
 
 Las acciones de terceros van fijadas por SHA de commit, y el binario de Trivy
 por versión: `trivy-action` fue comprometida en marzo de 2026
@@ -407,8 +411,15 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 **Límites de las dependencias actuales:**
 
-- Las dependencias transitivas de Python no están fijadas, y Trivy no avisa de las
-  vulnerabilidades que aún no tienen parche (`ignore-unfixed`).
+- `python-jose` 3.5.0 tiene una vulnerabilidad crítica sin versión corregida
+  (CVE-2026-85394). Afecta a quien verifica sin restringir los algoritmos y con
+  claves asimétricas; aquí se usa HS256 y está fijado, pero revísalo si cambias a
+  RS256 o a un proveedor de identidad.
+- bcrypt solo tiene en cuenta los primeros 72 bytes de la contraseña, aunque el
+  registro acepta hasta 128 caracteres.
+- Las dependencias transitivas de Python no están fijadas. Trivy avisa de las
+  vulnerabilidades que aún no tienen parche (pestaña *Security* y resumen del
+  job), pero no ponen el job en rojo.
 
 > **Free to use for anything, production included.** react-fastapi-template is
 > provided as is, without warranty or a formal security audit, and its author

@@ -209,7 +209,11 @@ running them locally would make the browser call that environment's API, whose C
   `.gitleaks.toml` keeps the default rules plus one allowlist for ML-KEM
   algorithm names) and
   `trivy` (filesystem scan plus both images). Everything lands in the Security
-  tab as SARIF. The `trivy` job builds both images with plain `docker build`, so
+  tab as SARIF, critical and high vulnerabilities with or without a fix. Each
+  scan writes a JSON report that never fails the step, `trivy convert` makes the
+  SARIF from it, and a last step fails the job only on vulnerabilities that have
+  a fixed version and on secrets; the job summary lists the unpatched ones
+  separately. No `ignore-unfixed`. The `trivy` job builds both images with plain `docker build`, so
   it is the only CI check on the Dockerfiles. It needs no `.env` and no
   `CI_DOTENV`
 - Third-party actions in `security.yml` are pinned by full commit SHA with a
