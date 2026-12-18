@@ -15,7 +15,7 @@ requires-python = ">=3.12"
 # So these are exact versions, and bumping one is a deliberate, reviewable
 # change rather than a side effect of the clock. Dependabot proposes the bumps.
 dependencies = [
-    "fastapi==0.141.1",
+    "fastapi==0.168.1",
     "uvicorn[standard]==0.52.4",
     "sqlalchemy[asyncio]==2.0.52",
     "asyncpg==0.31.0",
