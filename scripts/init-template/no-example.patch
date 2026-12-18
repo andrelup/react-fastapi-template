@@ -1,0 +1,1240 @@
+diff --git a/.claude/agents/backend-reviewer.md b/.claude/agents/backend-reviewer.md
+index ccb7c93..45bd6fb 100644
+--- a/.claude/agents/backend-reviewer.md
++++ b/.claude/agents/backend-reviewer.md
+@@ -55,3 +55,3 @@ You are a senior backend reviewer specialized in FastAPI, SQLAlchemy 2.0 (async)
+ - A fake honours its port's contract — it hands out copies, not the stored instance, and replicates optimistic locking — or the test asserts nothing (§3).
+-- **The dev database may be seeded.** Integration and API tests run against the real dev DB (each test rolled back), and `make seed` fills it. Flag assertions that only hold on an empty table: an absolute count or total, a whole ordered page, "my row is on page 1" of an unfiltered query. They pass in CI and fail on any machine that ran `make seed`. The repo's pattern: rows prefixed `_OWN = "zzz-test-"` (sorts after seeded data), baseline + delta for totals (`total == baseline + len(names)`), or filtering by a category/owner the test created itself.
++- **The dev database is shared.** Integration and API tests run against the real dev DB (each test rolled back), and whatever a developer created by hand is still in it. Flag assertions that only hold on an empty table: an absolute count or total, a whole ordered page, "my row is on page 1" of an unfiltered query. They pass in CI and fail on any machine with data in it. The repo's pattern: rows prefixed `_OWN = "zzz-test-"` (sorts after seeded data), baseline + delta for totals (`total == baseline + len(names)`), or filtering by a category/owner the test created itself.
+ - Coverage ≥ 80 % (`fail_under` in `backend/pyproject.toml`, never lowered). New code paths without a test — above all an untested authorization branch — are a finding.
+diff --git a/.claude/agents/frontend-tester.md b/.claude/agents/frontend-tester.md
+index a807742..37a4ae5 100644
+--- a/.claude/agents/frontend-tester.md
++++ b/.claude/agents/frontend-tester.md
+@@ -22,3 +22,3 @@ You are a senior frontend test engineer for React 18, strict TypeScript, Vitest,
+ 2. **Map to code.** Run `git diff develop...HEAD --stat` plus `git status --short` for uncommitted changes. List which files under `frontend/src/` changed and what kind each is (component, hook, API module, pure function, page, route). Note existing tests the change breaks. If the prompt carries a hand-off from `react-expert`, read it first: what was implemented per acceptance criterion, files changed, and existing tests the change broke. The hand-off informs the mapping; it never replaces step 1.
+-3. **Pick the test shape by what changed.** Templates in `docs/frontend-testing.md` §7: presentational component, component behind auth/routing, hook, pure function. Backend calls are mocked per §4 (`@/lib/api-client`, with the raw payload); sessions per §5; providers and router per §6; async patterns per §8. An end-to-end check (§9) is needed only when the criteria cross screens or the real API; it needs `make dev`, `make dev-back` and `make seed`, and is not run in CI. Edge states the change introduces (loading, error, empty, not found, forbidden) get a case each.
++3. **Pick the test shape by what changed.** Templates in `docs/frontend-testing.md` §7: presentational component, component behind auth/routing, hook, pure function. Backend calls are mocked per §4 (`@/lib/api-client`, with the raw payload); sessions per §5; providers and router per §6; async patterns per §8. An end-to-end check (§9) is needed only when the criteria cross screens or the real API; it needs `make dev` and `make dev-back`, and is not run in CI. Edge states the change introduces (loading, error, empty, not found, forbidden) get a case each.
+ 4. **Write.** Colocate each test next to its file and follow §2 (rules) and §3 (anatomy). Check your tests against the §10 checklist before running. E2E specs and page objects go in `frontend/e2e/` using the Page Object Model.
+diff --git a/.claude/agents/github-actions-expert.md b/.claude/agents/github-actions-expert.md
+index aef7430..72c4c2b 100644
+--- a/.claude/agents/github-actions-expert.md
++++ b/.claude/agents/github-actions-expert.md
+@@ -29,3 +29,3 @@ The docs describe more than the repo contains. Check the filesystem, not the REA
+ - pytest: `asyncio_mode = "auto"`, `pythonpath = ["."]`
+-- **Coverage IS gated in config**: `[tool.coverage.run]` (source `src`, omitting `alembic/*` and `seed.py`) plus `[tool.coverage.report] fail_under = 80`. The threshold lives there, never on a command line — do not restate it in the workflow, and never lower it
++- **Coverage IS gated in config**: `[tool.coverage.run]` (source `src`, omitting `alembic/*`) plus `[tool.coverage.report] fail_under = 80`. The threshold lives there, never on a command line — do not restate it in the workflow, and never lower it
+ - `backend/tests/integration/conftest.py` starts Postgres through the **Docker CLI**, not testcontainers. On a runner you must either keep that (Docker is available on `ubuntu-latest`) or switch those tests to an Actions `services:` Postgres — decide explicitly and say which
+diff --git a/.env.example b/.env.example
+index 8c79d3c..ad38f7a 100644
+--- a/.env.example
++++ b/.env.example
+@@ -5,3 +5,3 @@
+ # de configuracion del proyecto, no hay un .env por modulo: lo leen el
+-# backend (`make dev-back`, `make migrate`, `make seed`, los tests), Vite
++# backend (`make dev-back`, `make migrate`, los tests), Vite
+ # (`make dev-front`, `make test-front`) y docker compose (`make dev`,
+diff --git a/CLAUDE.md b/CLAUDE.md
+index afb4a14..8573c7f 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -51,3 +51,3 @@ Subagents live in `.claude/agents/`; delegate to the one that owns the work.
+ 
+-- **Backend:** `fastapi-expert` (implements production code under `backend/src/`), `backend-tester` (writes and runs the pytest tests), `backend-reviewer` (read-only review), `postgres-expert` (schema, migrations, queries, the dev container), `db-seeder` (`backend/seed.py`), `swagger-documenter` (the OpenAPI docs)
++- **Backend:** `fastapi-expert` (implements production code under `backend/src/`), `backend-tester` (writes and runs the pytest tests), `backend-reviewer` (read-only review), `postgres-expert` (schema, migrations, queries, the dev container), `swagger-documenter` (the OpenAPI docs)
+ - **Frontend:** `react-expert` (implements production code under `frontend/src/`), `frontend-tester` (Vitest, React Testing Library and Playwright tests), `frontend-reviewer` (read-only review)
+@@ -142,3 +142,3 @@ anything (see Deployment below):
+ ```
+-make setup        → getting started: venv, deps, hooks, DB, migrations, seed
++make setup        → getting started: venv, deps, hooks, DB, migrations
+ make dev-back     → backend on the host with hot reload (port 8000)
+@@ -150,6 +150,5 @@ make test-back    → backend tests only (pytest)
+ make test-front   → frontend tests only (vitest)
+-make test-e2e     → playwright tests (needs the API running and the DB seeded)
++make test-e2e     → playwright tests (needs the API and the DB running)
+ make lint         → backend + frontend linters
+ make migrate      → alembic upgrade head
+-make seed         → data seeding script
+ make build        → build both images through compose with .env, tagged :latest (no run)
+diff --git a/Makefile b/Makefile
+index 7fb3e5d..dfc8441 100644
+--- a/Makefile
++++ b/Makefile
+@@ -43,3 +43,3 @@ BUILD_TAG := $(if $(ENV),$(ENV),latest)
+         test test-back test-front test-e2e lint lint-front format-front \
+-        migrate seed build preview
++        migrate build preview
+ 
+@@ -54,3 +54,2 @@ help:
+ 	@echo   make migrate      alembic upgrade head
+-	@echo   make seed         datos de ejemplo en la base de datos
+ 	@echo   make test         tests de backend + frontend
+@@ -68,3 +67,3 @@ help:
+ ## Crea el .env, el entorno virtual, instala backend + frontend + hooks de
+-## pre-commit, levanta PostgreSQL y aplica migraciones y datos de ejemplo.
++## pre-commit, levanta PostgreSQL y aplica las migraciones.
+ ## Al terminar solo hace falta `make dev-back` y `make dev-front`.
+@@ -105,3 +104,3 @@ dev-front:
+ ## test: suite completa (pytest en backend + vitest en frontend). test-e2e
+-## se ejecuta aparte porque necesita el entorno (API + DB + seed) levantado.
++## se ejecuta aparte porque necesita el entorno (API + DB) levantado.
+ test: test-back test-front
+@@ -117,4 +116,4 @@ test-front:
+ ## test-e2e: tests end-to-end (Playwright). Requiere la base de datos y la API
+-## (make dev, make dev-back) sembrada con make seed, por las cuentas fijas que
+-## usan los specs. El frontend NO hace falta levantarlo: Playwright arranca su
++## (make dev, make dev-back); los specs crean sus propias cuentas registrandolas.
++## El frontend NO hace falta levantarlo: Playwright arranca su
+ ## propio npm run dev via webServer, y reutiliza el que ya este corriendo en el
+@@ -141,6 +140,2 @@ migrate:
+ 
+-## seed: pobla la base de datos con datos de ejemplo.
+-seed:
+-	cd backend && $(BACKEND_PYTHON) seed.py
+-
+ ## preview: levanta en local el stack completo con las imagenes de produccion
+diff --git a/README.md b/README.md
+index 9947502..7a61d6d 100644
+--- a/README.md
++++ b/README.md
+@@ -97,31 +97,14 @@ make setup
+ 5. Engancha los hooks de `pre-commit` en `.git/hooks/pre-commit`.
+-6. Levanta PostgreSQL en Docker, aplica las migraciones de Alembic y carga los datos de ejemplo.
++6. Levanta PostgreSQL en Docker y aplica las migraciones de Alembic.
+ 
+-Si Docker no está arrancado, el paso 6 se salta con un aviso y el resto se completa igual; luego basta con `make dev && make migrate && make seed`.
++Si Docker no está arrancado, el paso 6 se salta con un aviso y el resto se completa igual; luego basta con `make dev && make migrate`.
+ 
+-Variantes: `make setup ARGS="--skip-db"`, `ARGS="--skip-front"`, `ARGS="--no-seed"`.
++Variantes: `make setup ARGS="--skip-db"`, `ARGS="--skip-front"`.
+ 
+-#### Credenciales de desarrollo
++#### Primer usuario
+ 
+-`make seed` (`backend/seed.py`) crea cuatro cuentas fijas, una por rol y una segunda `EDITOR`,
+-todas con la contraseña `ChangeMe123!`:
+-
+-| Email                   | Rol      |
+-|-------------------------|----------|
+-| `admin@example.com`     | `ADMIN`  |
+-| `editor@example.com`    | `EDITOR` |
+-| `editor2@example.com`   | `EDITOR` |
+-| `viewer@example.com`    | `VIEWER` |
+-
+-El seed está partido en dos ficheros: `backend/seed.py` siembra las cuentas y
+-`backend/seed_example.py` siembra el catálogo de ejemplo —items, colecciones y etiquetas—, con
+-items propios para cada `EDITOR` (incluido el segundo, para poder probar que uno no edita los del
+-otro). El resto de usuarios y el catálogo los genera Faker con semilla fija; las cuatro cuentas por
+-rol son literales precisamente para que no cambien al actualizar la librería. Los dos ficheros son
+-parte del ejemplo: al quitarlo se borran juntos, cuentas incluidas, y el primer usuario se crea
+-registrándolo.
+-
+-> Son **datos de desarrollo**, nunca credenciales válidas fuera de una base de datos local. El
+-> script no comprueba el entorno: siembra la base a la que apunte el `.env`, así que no ejecutes
+-> `make seed` contra una base real. La imagen de producción no lo incluye.
++La base empieza sin cuentas: el primer usuario se crea registrándolo. El formulario de registro
++crea cuentas `viewer`; para otro rol, `POST /auth/register` acepta el campo `role` mientras el
++proyecto no cierre el registro abierto
++([0003-roles-y-registro-abierto.md](./docs/adr/0003-roles-y-registro-abierto.md)).
+ 
+@@ -197,3 +180,2 @@ Todos los comandos se ejecutan desde la raíz del monorepo y solo prueban o ejec
+ | `make migrate`    | `alembic upgrade head`                          |
+-| `make seed`       | Script de seed de datos                          |
+ | `make build`      | Build de las imágenes Docker de ambos proyectos, sin arrancarlas; `ENV=staging` usa el `.env.staging` |
+@@ -424,4 +406,2 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
+ - **Decide si `/docs` y `/openapi.json` son públicos.** Lo son por defecto.
+-- **No ejecutes `make seed`** contra una base real: crea cuentas con una
+-  contraseña conocida.
+ 
+diff --git a/backend/CLAUDE.md b/backend/CLAUDE.md
+index 0e1670c..02972f2 100644
+--- a/backend/CLAUDE.md
++++ b/backend/CLAUDE.md
+@@ -153,3 +153,3 @@ Note: `.pre-commit-config.yaml` lives at the **monorepo root** (git hooks are pe
+   `pyproject.toml`: `[tool.coverage.run]` measures `src/` only (excluding
+-  `alembic/` and `seed.py`) and `[tool.coverage.report] fail_under = 80`
++  `alembic/`) and `[tool.coverage.report] fail_under = 80`
+   makes any `--cov` run exit non-zero below the threshold. CI relies on that
+diff --git a/backend/README.md b/backend/README.md
+index 1eea19a..efe1ef8 100644
+--- a/backend/README.md
++++ b/backend/README.md
+@@ -47,5 +47,3 @@ backend/
+ ├── pyproject.toml
+-├── Dockerfile
+-├── seed.py                    # Cuentas de desarrollo
+-└── seed_example.py            # Catálogo de ejemplo
++└── Dockerfile
+ ```
+@@ -104,3 +102,2 @@ make dev                              # PostgreSQL en Docker
+ make migrate                          # alembic upgrade head
+-make seed                             # datos de ejemplo
+ ```
+@@ -135,3 +132,3 @@ genérica de resolverla. El razonamiento y las alternativas, en
+   cualquier ejecución con `--cov` termina en error si se baja de ahí.
+-  `[tool.coverage.run]` mide solo `src/` y excluye `alembic/` y `seed.py`.
++  `[tool.coverage.run]` mide solo `src/` y excluye `alembic/`.
+ 
+diff --git a/backend/alembic/env.py b/backend/alembic/env.py
+index 9e3e9b3..71d035a 100644
+--- a/backend/alembic/env.py
++++ b/backend/alembic/env.py
+@@ -4,4 +4,3 @@ Migrations are autogenerated from the SQLAlchemy ORM models under
+ `src/adapters/outbound/persistence/`, not from the domain models: `Base`
+-and the template's own tables live in `sqlalchemy_models.py`, the example
+-catalogue in the `example/` package.
++and the tables live in `sqlalchemy_models.py`.
+ """
+@@ -15,7 +14,2 @@ from sqlalchemy.engine import Connection
+ from sqlalchemy.ext.asyncio import async_engine_from_config
+-
+-# Example domain: importing the package registers `items`, `collections`, `tags`
+-# and their association tables on `Base.metadata` so autogenerate sees them.
+-# Delete this import along with the package (issue #14, `--no-example`).
+-from src.adapters.outbound.persistence import example  # noqa: F401
+ from src.adapters.outbound.persistence.sqlalchemy_models import Base
+diff --git a/backend/pyproject.toml b/backend/pyproject.toml
+index fb6156a..a9bc7c0 100644
+--- a/backend/pyproject.toml
++++ b/backend/pyproject.toml
+@@ -39,5 +39,2 @@ dev = [
+     "pytest-cov==7.1.0",
+-    # Only used by `seed.py` (dev fixtures, run on the host). The Docker image
+-    # copies `src/` alone, so faker must never ship to production.
+-    "faker==40.37.0",
+ ]
+@@ -100,3 +97,2 @@ omit = [
+     "alembic/*",
+-    "seed.py",
+ ]
+diff --git a/backend/src/adapters/inbound/middleware/error_handler.py b/backend/src/adapters/inbound/middleware/error_handler.py
+index 47c4220..30dfb31 100644
+--- a/backend/src/adapters/inbound/middleware/error_handler.py
++++ b/backend/src/adapters/inbound/middleware/error_handler.py
+@@ -22,5 +22,3 @@ from src.adapters.inbound.schemas.common import ApiResponse
+ from src.domain.exceptions import (
+-    CollectionNotFoundError,
+     DomainError,
+-    DuplicateCollectionNameError,
+     DuplicateEmailError,
+@@ -28,3 +26,2 @@ from src.domain.exceptions import (
+     InvalidCredentialsError,
+-    ItemNotFoundError,
+     UnauthorizedError,
+@@ -38,6 +35,3 @@ _STATUS_CODES: dict[type[DomainError], int] = {
+     ForbiddenError: 403,
+-    ItemNotFoundError: 404,
+-    CollectionNotFoundError: 404,
+     DuplicateEmailError: 409,
+-    DuplicateCollectionNameError: 409,
+ }
+diff --git a/backend/src/config/container.py b/backend/src/config/container.py
+index b92a5f0..d3b0572 100644
+--- a/backend/src/config/container.py
++++ b/backend/src/config/container.py
+@@ -14,7 +14,2 @@ from sqlalchemy.ext.asyncio import AsyncSession
+ from src.adapters.outbound.persistence.database import get_db_session
+-from src.adapters.outbound.persistence.example.collection_repository import (
+-    SqlAlchemyCollectionRepository,
+-)
+-from src.adapters.outbound.persistence.example.item_repository import SqlAlchemyItemRepository
+-from src.adapters.outbound.persistence.example.tag_repository import SqlAlchemyTagRepository
+ from src.adapters.outbound.persistence.user_repository import SqlAlchemyUserRepository
+@@ -23,7 +18,2 @@ from src.adapters.outbound.security.password_hasher import Argon2PasswordHasher
+ from src.config.settings import settings
+-from src.domain.ports.example.repositories import (
+-    CollectionRepository,
+-    ItemRepository,
+-    TagRepository,
+-)
+ from src.domain.ports.repositories import UserRepository
+@@ -31,5 +21,2 @@ from src.domain.ports.services import PasswordHasher, TokenService
+ from src.domain.services.auth_service import AuthService
+-from src.domain.services.example.collection_service import CollectionService
+-from src.domain.services.example.item_service import ItemService
+-from src.domain.services.example.tag_service import TagService
+ 
+@@ -68,43 +55 @@ def get_auth_service(
+     )
+-
+-
+-def get_item_repository(session: AsyncSession = Depends(get_db_session)) -> ItemRepository:
+-    """Provide the SQLAlchemy-backed `ItemRepository` implementation."""
+-    return SqlAlchemyItemRepository(session)
+-
+-
+-def get_collection_repository(
+-    session: AsyncSession = Depends(get_db_session),
+-) -> CollectionRepository:
+-    """Provide the SQLAlchemy-backed `CollectionRepository` implementation."""
+-    return SqlAlchemyCollectionRepository(session)
+-
+-
+-def get_item_service(
+-    item_repository: ItemRepository = Depends(get_item_repository),
+-    collection_repository: CollectionRepository = Depends(get_collection_repository),
+-) -> ItemService:
+-    """Wire the `ItemService` use case with its concrete port implementations.
+-
+-    `ItemService` needs `CollectionRepository` too: `set_collections`
+-    resolves the collection ids a caller sends against the catalogue before
+-    writing them onto the item.
+-    """
+-    return ItemService(item_repository, collection_repository)
+-
+-
+-def get_collection_service(
+-    collection_repository: CollectionRepository = Depends(get_collection_repository),
+-) -> CollectionService:
+-    """Wire the `CollectionService` use case with its concrete port implementation."""
+-    return CollectionService(collection_repository)
+-
+-
+-def get_tag_repository(session: AsyncSession = Depends(get_db_session)) -> TagRepository:
+-    """Provide the SQLAlchemy-backed `TagRepository` implementation."""
+-    return SqlAlchemyTagRepository(session)
+-
+-
+-def get_tag_service(tag_repository: TagRepository = Depends(get_tag_repository)) -> TagService:
+-    """Wire the `TagService` use case with its concrete port implementation."""
+-    return TagService(tag_repository)
+diff --git a/backend/src/config/logging.py b/backend/src/config/logging.py
+index 545d30a..8633525 100644
+--- a/backend/src/config/logging.py
++++ b/backend/src/config/logging.py
+@@ -1,2 +1,2 @@
+-"""Structured logging configuration, shared by the API and `seed.py`.
++"""Structured logging configuration for the API.
+ 
+@@ -35,9 +35,5 @@ def is_development(environment: str) -> bool:
+ 
+-    Decides the log renderer below, and is what `seed.py` checks before it
+-    writes its fixed, known-password accounts to a database.
+-
+     Compared case-insensitively and stripped, against `_DEVELOPMENT_ALIASES`.
+     An unrecognised value returns False on purpose: a typo or a new spelling
+-    must never accidentally enable console rendering, or the seed, outside
+-    development.
++    must never accidentally enable console rendering outside development.
+     """
+@@ -56,4 +52,4 @@ def configure_logging() -> None:
+ 
+-    Idempotent: safe to call more than once (e.g. from both `main.py` and
+-    `seed.py`, or across pytest module imports) without stacking processors
++    Idempotent: safe to call more than once (e.g. from `main.py` and
++    across pytest module imports) without stacking processors
+     or handlers on repeated calls.
+diff --git a/backend/src/config/settings.py b/backend/src/config/settings.py
+index b1ee320..12b0307 100644
+--- a/backend/src/config/settings.py
++++ b/backend/src/config/settings.py
+@@ -15,3 +15,3 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+ # Resolve it by absolute path so the settings load regardless of the current
+-# working directory: `make dev` (docker compose), `make migrate`/`make seed`
++# working directory: `make dev` (docker compose), `make migrate`
+ # and `pytest` all run from `backend/`, while a plain `uvicorn`/`python` may
+diff --git a/backend/src/domain/exceptions.py b/backend/src/domain/exceptions.py
+index e1fea82..fde63d3 100644
+--- a/backend/src/domain/exceptions.py
++++ b/backend/src/domain/exceptions.py
+@@ -31,25 +31 @@ class ForbiddenError(DomainError):
+     """
+-
+-
+-class ItemNotFoundError(DomainError):
+-    """Raised when the requested catalogue item does not exist.
+-
+-    Translated to HTTP 404 by the error_handler middleware.
+-    """
+-
+-
+-class CollectionNotFoundError(DomainError):
+-    """Raised when the requested catalogue collection does not exist.
+-
+-    Also raised when `ItemService.set_collections` is given an id that does
+-    not resolve to an existing collection.
+-
+-    Translated to HTTP 404 by the error_handler middleware.
+-    """
+-
+-
+-class DuplicateCollectionNameError(DomainError):
+-    """Raised when trying to save a collection whose name is already taken.
+-
+-    Translated to HTTP 409 by the error_handler middleware.
+-    """
+diff --git a/backend/src/main.py b/backend/src/main.py
+index 4d9afa5..1447848 100644
+--- a/backend/src/main.py
++++ b/backend/src/main.py
+@@ -10,5 +10,2 @@ from fastapi.middleware.cors import CORSMiddleware
+ from src.adapters.inbound.api.auth_router import router as auth_router
+-from src.adapters.inbound.api.example.collection_router import router as collection_router
+-from src.adapters.inbound.api.example.item_router import router as item_router
+-from src.adapters.inbound.api.example.tag_router import router as tag_router
+ from src.adapters.inbound.api.health_router import router as health_router
+@@ -46,4 +43 @@ app.include_router(health_router)
+ app.include_router(auth_router)
+-app.include_router(item_router)
+-app.include_router(collection_router)
+-app.include_router(tag_router)
+diff --git a/backend/tests/fakes/__init__.py b/backend/tests/fakes/__init__.py
+index 8933bf0..fbb94a9 100644
+--- a/backend/tests/fakes/__init__.py
++++ b/backend/tests/fakes/__init__.py
+@@ -3,6 +3,3 @@
+ Promoted here from a test file the moment a second consumer needs the same
+-fake — see `docs/backend-testing.md` §3. `FakeCollectionRepository` is the
+-first tenant: both `tests/unit/test_collection_service.py` and
+-`tests/unit/test_item_service.py` need it, the latter because `ItemService`
+-takes a `CollectionRepository` for `set_collections`.
++fake — see `docs/backend-testing.md` §3. Empty until a fake has two consumers.
+ """
+diff --git a/backend/tests/unit/test_settings.py b/backend/tests/unit/test_settings.py
+index d08d5fe..098ea76 100644
+--- a/backend/tests/unit/test_settings.py
++++ b/backend/tests/unit/test_settings.py
+@@ -166,3 +166,3 @@ def test_env_file_is_resolved_to_the_monorepo_root_absolutely() -> None:
+     # Arrange — the configured env_file must be an absolute path to the single
+-    # root .env so settings load no matter the CWD (make seed/migrate and
++    # root .env so settings load no matter the CWD (make migrate and
+     # pytest run from backend/, uvicorn/python may run from the repo root).
+diff --git a/docs/backend-code-style.md b/docs/backend-code-style.md
+index 0ae9ba8..5aa873d 100644
+--- a/docs/backend-code-style.md
++++ b/docs/backend-code-style.md
+@@ -140,3 +140,3 @@ Three backend hooks are configured in the root `.pre-commit-config.yaml`:
+ 
+-The mypy hook checks `src/`, `tests/`, `alembic/` and `seed.py` whatever the commit touched
++The mypy hook checks `src/`, `tests/` and `alembic/` whatever the commit touched
+ (`pass_filenames: false`), so the hook and CI give the same verdict on the same tree. It also fires
+diff --git a/docs/backend-database-sqlalchemy.md b/docs/backend-database-sqlalchemy.md
+index ca9efd5..2f1f741 100644
+--- a/docs/backend-database-sqlalchemy.md
++++ b/docs/backend-database-sqlalchemy.md
+@@ -396,4 +396,4 @@ performing an add and a remove in the same save and asserting the resulting memb
+ **Not used, deliberately:** upserts (`ON CONFLICT`), bulk `update()`/`delete()` statements, lazy
+-relationship loads, and raw SQL. Idempotency is achieved with an application-side pre-check, the way
+-`seed.py` does it.
++relationship loads, and raw SQL. Idempotency is achieved with an application-side pre-check on a fixed
++identifier.
+ 
+@@ -494,11 +494,7 @@ initial one, which is shared with `users` and so is never deleted; the procedure
+ 
+-`backend/seed.py` writes **only through the repositories**, never through the session or raw SQL,
+-so it can never drift from the persistence rules. It inserts in FK order, truncates values to the
+-ORM column lengths, hashes passwords with the production hasher, and is idempotent through a
+-pre-check on a fixed, reproducible identifier (`find_by_email` for users). Run it with `make seed`.
+-
+-It currently seeds users only, and no account with the top role, which is worth knowing before
+-trying to exercise an admin-only endpoint by hand (issue #12).
+-
+-Keep that contract when you extend it: new seed data goes through the repository for its entity.
++There is none: the template's went with the example domain (`scripts/init-template.sh
++--no-example`). If the project adds one, it writes **only through the repositories**, never through
++the session or raw SQL, so it can never drift from the persistence rules; it inserts in FK order,
++hashes passwords with the production hasher, is idempotent through a pre-check on a fixed
++identifier, and refuses to run outside development.
+ 
+diff --git a/docs/backend-logging.md b/docs/backend-logging.md
+index 0c3f064..d5dd674 100644
+--- a/docs/backend-logging.md
++++ b/docs/backend-logging.md
+@@ -18,5 +18,5 @@ crash, rotation and restart policy — is documented for humans in `infra/README
+ 
+-`configure_logging()` is called from two places: `src/main.py`, before the `FastAPI` app is built,
+-and `seed.py`, before its first logger call. It is idempotent — a module-level guard makes repeated
+-calls a no-op — so importing either entry point twice does not stack processors or handlers.
++`configure_logging()` is called from `src/main.py`, before the `FastAPI` app is built. It is
++idempotent — a module-level guard makes repeated calls a no-op — so importing the entry point twice
++does not stack processors or handlers.
+ 
+diff --git a/docs/backend-testing.md b/docs/backend-testing.md
+index 536009d..768017f 100644
+--- a/docs/backend-testing.md
++++ b/docs/backend-testing.md
+@@ -211,4 +211,4 @@ raise `StaleDataError`.
+   exception→status mapping).
+-- **The dev database may be seeded (`make seed`), and integration and API tests read what is
+-  committed:** assert on the rows the test itself created, never on absolute counts.
++- **The dev database is shared, and integration and API tests read what is committed:** assert
++  on the rows the test itself created, never on absolute counts.
+ - **Sync tests for sync code.** The hasher, the JWT service, the schemas, the settings, the logging
+@@ -391,4 +391,3 @@ Where the enforcement lives, so you do not go looking for it in the wrong place:
+ 
+-- **`backend/pyproject.toml`.** `[tool.coverage.run]` measures `src/` only, omitting `alembic/` and
+-  `seed.py`; `[tool.coverage.report] fail_under = 80` makes any `--cov` run exit non-zero below the
++- **`backend/pyproject.toml`.** `[tool.coverage.run]` measures `src/` only, omitting `alembic/`; `[tool.coverage.report] fail_under = 80` makes any `--cov` run exit non-zero below the
+   threshold. The config is the gate — no `--cov-fail-under` is passed on the command line, so local
+diff --git a/docs/frontend-testing.md b/docs/frontend-testing.md
+index 9a04565..fc35b77 100644
+--- a/docs/frontend-testing.md
++++ b/docs/frontend-testing.md
+@@ -359,6 +359,4 @@ Two things to know before touching it:
+ - **Playwright starts the SPA itself** through `webServer`, reusing an existing server on port 3000
+-  if there is one. It does **not** start the API: e2e needs `make dev`, `make dev-back` and
+-  `make seed` first, for the two fixed accounts the seed creates — one `editor`, one `viewer`.
+-  Their literal credentials live in `backend/seed.py`, the single source of truth, and the login
+-  spec repeats them at the top of `e2e/tests/auth.spec.ts`.
++  if there is one. It does **not** start the API: e2e needs `make dev` and `make dev-back` first.
++  The login spec registers the account it logs in with, so it needs no seeded data.
+ - **`vite.config.ts` excludes `e2e/**` from Vitest.** Without that, Vitest's default glob would pick
+diff --git a/frontend/README.md b/frontend/README.md
+index e74a8fb..aa8f584 100644
+--- a/frontend/README.md
++++ b/frontend/README.md
+@@ -188,9 +188,4 @@ Los tests E2E asumen un entorno completo levantado, no solo el frontend:
+ 1. `make dev` — levanta PostgreSQL en Docker.
+-2. `make dev-back` — API en `http://localhost:8000` (en otra terminal).
+-3. `make seed` — puebla la base de datos, incluidas cuatro cuentas fijas (una
+-   por rol y una segunda `editor`) pensadas para el login manual y para los
+-   specs. Sus credenciales literales viven en `backend/seed.py`, que es su única
+-   fuente de verdad; el spec de login repite las de la `viewer` en
+-   `e2e/tests/auth.spec.ts`. Son datos de desarrollo únicamente — nunca
+-   credenciales válidas fuera de una base de datos local.
++2. `make dev-back` — API en `http://localhost:8000` (en otra terminal). El spec
++   de login registra la cuenta con la que entra, así que no hace falta sembrar nada.
+ 
+diff --git a/frontend/e2e/page-objects/RegisterPage.ts b/frontend/e2e/page-objects/RegisterPage.ts
+new file mode 100644
+index 0000000..0bf6fd2
+--- /dev/null
++++ b/frontend/e2e/page-objects/RegisterPage.ts
+@@ -0,0 +1,35 @@
++import type { Locator, Page } from '@playwright/test';
++
++/**
++ * Page Object for `/register`. Selectors mirror `RegisterForm.tsx`: the
++ * accessible name of every field.
++ *
++ * The password field is located with `#password` for the same reason as in
++ * `LoginPage`: the show/hide toggle's `aria-label` makes a label query ambiguous.
++ */
++export class RegisterPage {
++  readonly page: Page;
++  readonly nameInput: Locator;
++  readonly emailInput: Locator;
++  readonly passwordInput: Locator;
++  readonly submitButton: Locator;
++
++  constructor(page: Page) {
++    this.page = page;
++    this.nameInput = page.getByLabel('Nombre');
++    this.emailInput = page.getByLabel('Correo electrónico');
++    this.passwordInput = page.locator('#password');
++    this.submitButton = page.getByRole('button', { name: 'Registrarse' });
++  }
++
++  async goto(): Promise<void> {
++    await this.page.goto('/register');
++  }
++
++  async register(name: string, email: string, password: string): Promise<void> {
++    await this.nameInput.fill(name);
++    await this.emailInput.fill(email);
++    await this.passwordInput.fill(password);
++    await this.submitButton.click();
++  }
++}
+diff --git a/frontend/e2e/tests/auth.spec.ts b/frontend/e2e/tests/auth.spec.ts
+index 64559c0..5ea253b 100644
+--- a/frontend/e2e/tests/auth.spec.ts
++++ b/frontend/e2e/tests/auth.spec.ts
+@@ -1,16 +1,30 @@
+ import { expect, test } from '@playwright/test';
++import type { Page } from '@playwright/test';
+ import { LoginPage } from '../page-objects/LoginPage';
+-
+-// Fixed seed account created by `backend/seed.py` (`make seed`), kept out of the
+-// Faker-generated pool precisely so this spec stays stable across seed re-runs.
+-// Development-only credentials — never valid outside a local DB.
+-const VIEWER_EMAIL = 'viewer@example.com';
+-const VIEWER_PASSWORD = 'ChangeMe123!';
++import { RegisterPage } from '../page-objects/RegisterPage';
++
++// There is no seed once the example domain is removed, so the spec creates its
++// own account through the UI. The email is unique per run (and per test) and
++// uses example.org, a reserved domain that can never deliver real mail.
++const PASSWORD = 'ChangeMe123!';
++
++const uniqueEmail = (): string =>
++  `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.org`;
++
++/** Registers a new account through `/register`; ends on `/login`. */
++const registerAccount = async (page: Page): Promise<string> => {
++  const email = uniqueEmail();
++  const registerPage = new RegisterPage(page);
++  await registerPage.goto();
++  await registerPage.register('E2E User', email, PASSWORD);
++  await expect(page).toHaveURL(/\/login$/);
++  return email;
++};
+ 
+ test.describe('Login', () => {
+-  test('redirects to the home page and keeps the session across a reload', async ({ page }) => {
++  test('registers a new user, logs in and keeps the session across a reload', async ({ page }) => {
++    const email = await registerAccount(page);
+     const loginPage = new LoginPage(page);
+-    await loginPage.goto();
+ 
+-    await loginPage.login(VIEWER_EMAIL, VIEWER_PASSWORD);
++    await loginPage.login(email, PASSWORD);
+ 
+@@ -19,2 +33,5 @@ test.describe('Login', () => {
+     await expect(heading).toBeVisible();
++    // Open registration creates a viewer: the home page shows the session's role.
++    await expect(page.getByLabel('Rol: Lector')).toBeVisible();
++    await expect(page.getByRole('main').getByText(email)).toBeVisible();
+ 
+@@ -24,2 +41,3 @@ test.describe('Login', () => {
+     await expect(heading).toBeVisible();
++    await expect(page.getByLabel('Rol: Lector')).toBeVisible();
+   });
+@@ -27,6 +45,6 @@ test.describe('Login', () => {
+   test('rejects a wrong password without opening a session', async ({ page }) => {
++    const email = await registerAccount(page);
+     const loginPage = new LoginPage(page);
+-    await loginPage.goto();
+ 
+-    await loginPage.login(VIEWER_EMAIL, 'not-the-right-password');
++    await loginPage.login(email, 'not-the-right-password');
+ 
+diff --git a/frontend/src/app/pages/HomePage.test.tsx b/frontend/src/app/pages/HomePage.test.tsx
+index 11077bf..99877c8 100644
+--- a/frontend/src/app/pages/HomePage.test.tsx
++++ b/frontend/src/app/pages/HomePage.test.tsx
+@@ -94,9 +94,7 @@ describe('HomePage', () => {
+ 
+-  it('links to the catalogue', () => {
++  it('has no link to the catalogue', () => {
+     renderHomePage();
+ 
+-    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).toHaveAttribute(
+-      'href',
+-      '/items',
+-    );
++    expect(screen.queryByRole('link', { name: 'Explorar catálogo' })).not.toBeInTheDocument();
++    expect(screen.queryByRole('link', { name: /catálogo/i })).not.toBeInTheDocument();
+   });
+diff --git a/frontend/src/app/pages/HomePage.tsx b/frontend/src/app/pages/HomePage.tsx
+index cadf688..19d8109 100644
+--- a/frontend/src/app/pages/HomePage.tsx
++++ b/frontend/src/app/pages/HomePage.tsx
+@@ -16,4 +16,3 @@ const ROLE_LABELS: Record<UserRole, string> = {
+  * Home page, shown right after login: who the session belongs to (name, email
+- * and role) and where to go next. Everything on it is template code except
+- * the catalogue link, which belongs to the example domain and goes with it.
++ * and role) and where to go next.
+  */
+@@ -46,5 +45,2 @@ const HomePage = () => {
+         <Button asChild>
+-          <Link to="/items">Explorar catálogo</Link>
+-        </Button>
+-        <Button asChild variant="outline">
+           <Link to="/components-ui">Ver componentes UI</Link>
+diff --git a/frontend/src/app/router.tsx b/frontend/src/app/router.tsx
+index c7265f3..3671d62 100644
+--- a/frontend/src/app/router.tsx
++++ b/frontend/src/app/router.tsx
+@@ -3,3 +3,3 @@ import { createBrowserRouter } from 'react-router-dom';
+ import { Layout } from '@/components/layout/Layout';
+-import { ProtectedRoute, RoleRoute } from '@/features/auth';
++import { ProtectedRoute } from '@/features/auth';
+ 
+@@ -8,8 +8,2 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
+ const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+-const ItemsPage = lazy(() => import('./pages/ItemsPage'));
+-const ItemFormPage = lazy(() => import('./pages/ItemFormPage'));
+-const ItemDetailPage = lazy(() => import('./pages/ItemDetailPage'));
+-const CollectionsPage = lazy(() => import('./pages/CollectionsPage'));
+-const CollectionFormPage = lazy(() => import('./pages/CollectionFormPage'));
+-const CollectionDetailPage = lazy(() => import('./pages/CollectionDetailPage'));
+ const UiComponentsPage = lazy(() => import('./pages/UiComponentsPage'));
+@@ -37,66 +31,2 @@ export const router = createBrowserRouter([
+       },
+-      {
+-        path: '/items',
+-        element: (
+-          <ProtectedRoute>
+-            <ItemsPage />
+-          </ProtectedRoute>
+-        ),
+-      },
+-      {
+-        path: '/items/nuevo',
+-        element: (
+-          <RoleRoute allow={['admin', 'editor']}>
+-            <ItemFormPage />
+-          </RoleRoute>
+-        ),
+-      },
+-      {
+-        path: '/items/:id/editar',
+-        element: (
+-          <RoleRoute allow={['admin', 'editor']}>
+-            <ItemFormPage />
+-          </RoleRoute>
+-        ),
+-      },
+-      {
+-        path: '/items/:id',
+-        element: (
+-          <ProtectedRoute>
+-            <ItemDetailPage />
+-          </ProtectedRoute>
+-        ),
+-      },
+-      {
+-        path: '/colecciones',
+-        element: (
+-          <ProtectedRoute>
+-            <CollectionsPage />
+-          </ProtectedRoute>
+-        ),
+-      },
+-      {
+-        path: '/colecciones/nueva',
+-        element: (
+-          <RoleRoute allow={['admin']}>
+-            <CollectionFormPage />
+-          </RoleRoute>
+-        ),
+-      },
+-      {
+-        path: '/colecciones/:id/editar',
+-        element: (
+-          <RoleRoute allow={['admin']}>
+-            <CollectionFormPage />
+-          </RoleRoute>
+-        ),
+-      },
+-      {
+-        path: '/colecciones/:id',
+-        element: (
+-          <ProtectedRoute>
+-            <CollectionDetailPage />
+-          </ProtectedRoute>
+-        ),
+-      },
+       {
+diff --git a/frontend/src/components/layout/MobileAccountDrawer.test.tsx b/frontend/src/components/layout/MobileAccountDrawer.test.tsx
+index 0882717..f178ee9 100644
+--- a/frontend/src/components/layout/MobileAccountDrawer.test.tsx
++++ b/frontend/src/components/layout/MobileAccountDrawer.test.tsx
+@@ -27,4 +27,3 @@ const renderDrawer = (onClose = vi.fn(), open = true) => {
+           <Route path="/" element={<MobileAccountDrawer open={open} onClose={onClose} />} />
+-          <Route path="/items" element={<h1>Catálogo</h1>} />
+-          <Route path="/colecciones" element={<h1>Colecciones</h1>} />
++          <Route path="/components-ui" element={<h1>Componentes</h1>} />
+           <Route path="/login" element={<h1>Log in</h1>} />
+@@ -52,3 +51,3 @@ describe('MobileAccountDrawer', () => {
+ 
+-  it('shows the profile block and the Cuenta, Colecciones and Desarrollo groups', async () => {
++  it('shows the profile block and the Cuenta and Desarrollo groups, without the catalogue ones', async () => {
+     renderDrawer();
+@@ -60,11 +59,5 @@ describe('MobileAccountDrawer', () => {
+     const cuenta = within(dialog).getByRole('group', { name: 'Cuenta' });
+-    expect(within(cuenta).getByRole('link', { name: /Mis items/ })).toHaveAttribute(
+-      'href',
+-      '/items?mine=true',
+-    );
+-    const colecciones = within(dialog).getByRole('group', { name: 'Colecciones' });
+-    expect(within(colecciones).getByRole('link', { name: /Ver colecciones/ })).toHaveAttribute(
+-      'href',
+-      '/colecciones',
+-    );
++    expect(within(cuenta).queryByText('Mis items')).not.toBeInTheDocument();
++    expect(within(dialog).queryByRole('group', { name: 'Colecciones' })).not.toBeInTheDocument();
++    expect(within(dialog).queryByText('Ver colecciones')).not.toBeInTheDocument();
+     const desarrollo = within(dialog).getByRole('group', { name: 'Desarrollo' });
+@@ -80,3 +73,3 @@ describe('MobileAccountDrawer', () => {
+     const dialog = await screen.findByRole('dialog', { name: 'Cuenta' });
+-    ['Mensajes', 'Ajustes', 'Editar perfil', 'Colecciones destacadas'].forEach((label) => {
++    ['Mensajes', 'Ajustes', 'Editar perfil'].forEach((label) => {
+       expect(within(dialog).queryByRole('link', { name: new RegExp(label) })).toBeNull();
+@@ -92,6 +85,6 @@ describe('MobileAccountDrawer', () => {
+ 
+-    await user.click(await screen.findByRole('link', { name: /Ver colecciones/ }));
++    await user.click(await screen.findByRole('link', { name: /Componentes UI/ }));
+ 
+     expect(onClose).toHaveBeenCalledTimes(1);
+-    expect(await screen.findByRole('heading', { name: 'Colecciones' })).toBeInTheDocument();
++    expect(await screen.findByRole('heading', { name: 'Componentes' })).toBeInTheDocument();
+   });
+diff --git a/frontend/src/components/layout/MobileTabBar.test.tsx b/frontend/src/components/layout/MobileTabBar.test.tsx
+index 3772456..64dcb02 100644
+--- a/frontend/src/components/layout/MobileTabBar.test.tsx
++++ b/frontend/src/components/layout/MobileTabBar.test.tsx
+@@ -51,3 +51,3 @@ describe('MobileTabBar', () => {
+ 
+-  it('shows the Inicio, Catálogo and Cuenta tabs once logged in', async () => {
++  it('shows only the Inicio and Cuenta tabs once logged in', async () => {
+     await login();
+@@ -56,28 +56,14 @@ describe('MobileTabBar', () => {
+ 
+-    expect(await screen.findByText('Inicio')).toBeInTheDocument();
+-    expect(screen.getByRole('link', { name: 'Catálogo' })).toHaveAttribute('href', '/items');
+-    expect(screen.getByText('Cuenta')).toBeInTheDocument();
++    expect(await screen.findByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/');
++    expect(screen.getByRole('button', { name: /Cuenta/ })).toBeInTheDocument();
++    expect(screen.getAllByRole('link')).toHaveLength(1);
++    expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
+   });
+ 
+-  it('marks "Catálogo" active on the catalogue and on an item, but not on "Mis items"', async () => {
++  it('does not mark "Inicio" active away from the home route', async () => {
+     await login();
+-    const { unmount } = renderTabBar(['/items/5']);
+-    expect(await screen.findByRole('link', { name: 'Catálogo' })).toHaveAttribute(
+-      'aria-current',
+-      'page',
+-    );
+-    unmount();
+ 
+-    await login();
+-    const mine = renderTabBar(['/items?mine=true']);
+-    expect(await screen.findByRole('link', { name: 'Catálogo' })).not.toHaveAttribute(
+-      'aria-current',
+-    );
+-    mine.unmount();
++    renderTabBar(['/components-ui']);
+ 
+-    await login();
+-    renderTabBar(['/']);
+-    expect(await screen.findByRole('link', { name: 'Catálogo' })).not.toHaveAttribute(
+-      'aria-current',
+-    );
++    expect(await screen.findByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
+   });
+@@ -107,6 +93,8 @@ describe('MobileTabBar', () => {
+     expect(dialog).toBeInTheDocument();
+-    expect(screen.getByRole('link', { name: /Mis items/ })).toHaveAttribute(
++    expect(screen.getByRole('link', { name: /Componentes UI/ })).toHaveAttribute(
+       'href',
+-      '/items?mine=true',
++      '/components-ui',
+     );
++    expect(screen.queryByText('Mis items')).not.toBeInTheDocument();
++    expect(screen.queryByText('Ver colecciones')).not.toBeInTheDocument();
+     expect(screen.getByText('Editar perfil')).toBeInTheDocument();
+@@ -155,3 +143,3 @@ describe('MobileTabBar', () => {
+     await user.click(accountTab);
+-    await user.click(screen.getByRole('link', { name: /Ver colecciones/ }));
++    await user.click(screen.getByRole('link', { name: /Componentes UI/ }));
+ 
+@@ -183,3 +171,3 @@ describe('MobileTabBar', () => {
+     const router = createMemoryRouter([{ path: '*', element: <MobileTabBar /> }], {
+-      initialEntries: ['/', '/items'],
++      initialEntries: ['/', '/components-ui'],
+       initialIndex: 1,
+diff --git a/frontend/src/components/layout/MobileTabBar.tsx b/frontend/src/components/layout/MobileTabBar.tsx
+index 03ec251..6929670 100644
+--- a/frontend/src/components/layout/MobileTabBar.tsx
++++ b/frontend/src/components/layout/MobileTabBar.tsx
+@@ -48,3 +48,3 @@ const barClassName =
+  * Bottom tab bar shown on mobile (`max-width: 768px`) instead of the
+- * `Sidebar`. The tabs that navigate (Inicio, Catálogo) come from the
++ * `Sidebar`. The tabs that navigate (Inicio) come from the
+  * navigation config (`TAB_ENTRIES`); the Cuenta tab opens the
+diff --git a/frontend/src/components/layout/Sidebar.test.tsx b/frontend/src/components/layout/Sidebar.test.tsx
+index 2db1c97..8b36a46 100644
+--- a/frontend/src/components/layout/Sidebar.test.tsx
++++ b/frontend/src/components/layout/Sidebar.test.tsx
+@@ -82,9 +82,9 @@ describe('Sidebar', () => {
+ 
+-    expect(screen.getByRole('link', { name: 'Inicio' })).toBeInTheDocument();
+-    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).toBeInTheDocument();
+-    expect(screen.getByRole('link', { name: 'Ver colecciones' })).toHaveAttribute(
++    expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/');
++    expect(screen.getByRole('link', { name: 'Componentes UI' })).toHaveAttribute(
+       'href',
+-      '/colecciones',
++      '/components-ui',
+     );
+-    expect(screen.getByText('Colecciones destacadas')).toBeInTheDocument();
++    expect(screen.getByText('Mensajes')).toBeInTheDocument();
++    expect(screen.getByText('Ajustes')).toBeInTheDocument();
+   });
+@@ -103,28 +103,29 @@ describe('Sidebar', () => {
+ 
+-  it('offers "Mis items" as a link to the owner view of the catalogue', async () => {
++  it('has no entry of the removed catalogue', async () => {
+     await renderAt('/');
+ 
+-    expect(screen.getByRole('link', { name: 'Mis items' })).toHaveAttribute(
+-      'href',
+-      '/items?mine=true',
++    ['Explorar catálogo', 'Ver colecciones', 'Mis items'].forEach((name) =>
++      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument(),
+     );
++    expect(screen.queryByText('Colecciones destacadas')).not.toBeInTheDocument();
++    expect(screen.queryByRole('group', { name: 'Colecciones' })).not.toBeInTheDocument();
+   });
+ 
+-  it('marks only "Explorar catálogo" on the catalogue and on an item', async () => {
+-    await renderAt('/items/3');
++  it('marks only "Inicio" on the home page', async () => {
++    await renderAt('/');
+ 
+-    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).toHaveAttribute(
++    expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
++    expect(screen.getByRole('link', { name: 'Componentes UI' })).not.toHaveAttribute(
+       'aria-current',
+-      'page',
+     );
+-    expect(screen.getByRole('link', { name: 'Mis items' })).not.toHaveAttribute('aria-current');
+   });
+ 
+-  it('marks only "Mis items" on the owner view', async () => {
+-    await renderAt('/items?mine=true');
++  it('marks only "Componentes UI" on its page', async () => {
++    await renderAt('/components-ui');
+ 
+-    expect(screen.getByRole('link', { name: 'Mis items' })).toHaveAttribute('aria-current', 'page');
+-    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).not.toHaveAttribute(
++    expect(screen.getByRole('link', { name: 'Componentes UI' })).toHaveAttribute(
+       'aria-current',
++      'page',
+     );
++    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
+   });
+@@ -134,3 +135,3 @@ describe('Sidebar', () => {
+ 
+-    expect(screen.getAllByText('Próximamente')).toHaveLength(3);
++    expect(screen.getAllByText('Próximamente')).toHaveLength(2);
+     expect(screen.getByText('Mensajes').closest('[aria-disabled="true"]')).toHaveTextContent(
+@@ -141,5 +142,5 @@ describe('Sidebar', () => {
+   it('matches paths case-insensitively, as the router does', async () => {
+-    await renderAt('/Items');
++    await renderAt('/Components-UI');
+ 
+-    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).toHaveAttribute(
++    expect(screen.getByRole('link', { name: 'Componentes UI' })).toHaveAttribute(
+       'aria-current',
+@@ -152,3 +153,3 @@ describe('Sidebar', () => {
+ 
+-    ['Principal', 'Colecciones', 'Cuenta', 'Desarrollo'].forEach((name) =>
++    ['Principal', 'Cuenta', 'Desarrollo'].forEach((name) =>
+       expect(screen.getByRole('group', { name })).toBeInTheDocument(),
+@@ -156,4 +157,4 @@ describe('Sidebar', () => {
+     expect(
+-      within(screen.getByRole('group', { name: 'Cuenta' })).getByRole('link', {
+-        name: 'Mis items',
++      within(screen.getByRole('group', { name: 'Desarrollo' })).getByRole('link', {
++        name: 'Componentes UI',
+       }),
+@@ -163,7 +164,7 @@ describe('Sidebar', () => {
+   it('treats a trailing slash like the plain path', async () => {
+-    await renderAt('/items/?mine=true');
++    await renderAt('/components-ui/');
+ 
+-    expect(screen.getByRole('link', { name: 'Mis items' })).toHaveAttribute('aria-current', 'page');
+-    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).not.toHaveAttribute(
++    expect(screen.getByRole('link', { name: 'Componentes UI' })).toHaveAttribute(
+       'aria-current',
++      'page',
+     );
+diff --git a/frontend/src/components/layout/Sidebar.tsx b/frontend/src/components/layout/Sidebar.tsx
+index 17e24da..af63f7e 100644
+--- a/frontend/src/components/layout/Sidebar.tsx
++++ b/frontend/src/components/layout/Sidebar.tsx
+@@ -68,4 +68,4 @@ export const Sidebar = ({ className }: SidebarProps) => {
+               ) : (
+-                // `Link`, not `NavLink`: `aria-current` must follow `useNavEntryActive`
+-                // (`NavLink` ignores the query string, which two `/items` entries need).
++                // `Link`, not `NavLink`: `aria-current` must follow `useNavEntryActive`,
++                // the one active rule every navigation surface shares.
+                 <Link
+diff --git a/frontend/src/components/layout/navigation-parity.test.tsx b/frontend/src/components/layout/navigation-parity.test.tsx
+index 4124166..b750ec6 100644
+--- a/frontend/src/components/layout/navigation-parity.test.tsx
++++ b/frontend/src/components/layout/navigation-parity.test.tsx
+@@ -77,4 +77,6 @@ describe('desktop and mobile navigation parity', () => {
+     // Sanity: the collection is not vacuous.
+-    expect(sidebar.links.size).toBeGreaterThanOrEqual(5);
+-    expect(sidebar.inactive.length).toBeGreaterThanOrEqual(3);
++    // Without the sample the Sidebar keeps Inicio and Componentes UI as links,
++    // and Mensajes and Ajustes as inactive entries («Editar perfil» is panel-only).
++    expect(sidebar.links.size).toBeGreaterThanOrEqual(2);
++    expect(sidebar.inactive.length).toBeGreaterThanOrEqual(2);
+ 
+diff --git a/frontend/src/components/layout/navigation.test.ts b/frontend/src/components/layout/navigation.test.ts
+index 14b79e1..043b92b 100644
+--- a/frontend/src/components/layout/navigation.test.ts
++++ b/frontend/src/components/layout/navigation.test.ts
+@@ -1,3 +1,2 @@
+ import { describe, expect, it } from 'vitest';
+-import { MY_ITEMS_PATH } from '@/lib/paths';
+ import { DRAWER_GROUPS, NAV_GROUPS, SIDEBAR_GROUPS, TAB_ENTRIES, isSoonEntry } from './navigation';
+@@ -11,3 +10,2 @@ describe('navigation config', () => {
+       'Principal',
+-      'Colecciones',
+       'Cuenta',
+@@ -22,17 +20,9 @@ describe('navigation config', () => {
+ 
+-  it('orders the panel Cuenta, Colecciones, Desarrollo, with no Principal group', () => {
+-    expect(DRAWER_GROUPS.map((group) => group.label)).toEqual([
+-      'Cuenta',
+-      'Colecciones',
+-      'Desarrollo',
+-    ]);
++  it('orders the panel Cuenta, Desarrollo, with no Principal group', () => {
++    expect(DRAWER_GROUPS.map((group) => group.label)).toEqual(['Cuenta', 'Desarrollo']);
+   });
+ 
+-  it('puts Inicio and the catalogue on the tab bar, the catalogue as «Catálogo»', () => {
+-    expect(TAB_ENTRIES.map((entry) => entry.tabLabel ?? entry.label)).toEqual([
+-      'Inicio',
+-      'Catálogo',
+-    ]);
++  it('puts only Inicio on the tab bar', () => {
++    expect(TAB_ENTRIES.map((entry) => entry.tabLabel ?? entry.label)).toEqual(['Inicio']);
+     expect(labels(DRAWER_GROUPS)).not.toContain('Inicio');
+-    expect(labels(DRAWER_GROUPS)).not.toContain('Explorar catálogo');
+   });
+@@ -45,8 +35,15 @@ describe('navigation config', () => {
+ 
+-  it('links «Mis items» to the owner view and leaves unbuilt sections inactive', () => {
++  it('has no entry of the removed catalogue', () => {
++    const all = labels(NAV_GROUPS);
++
++    ['Explorar catálogo', 'Ver colecciones', 'Colecciones destacadas', 'Mis items'].forEach(
++      (label) => expect(all).not.toContain(label),
++    );
++    expect(NAV_GROUPS.map((group) => group.label)).not.toContain('Colecciones');
++  });
++
++  it('leaves unbuilt sections inactive', () => {
+     const entries = NAV_GROUPS.flatMap((group) => group.entries);
+-    const mine = entries.find((entry) => entry.label === 'Mis items');
+ 
+-    expect(mine && !isSoonEntry(mine) && mine.to).toBe(MY_ITEMS_PATH);
+-    ['Mensajes', 'Ajustes', 'Editar perfil', 'Colecciones destacadas'].forEach((label) => {
++    ['Mensajes', 'Ajustes', 'Editar perfil'].forEach((label) => {
+       const entry = entries.find((candidate) => candidate.label === label);
+diff --git a/frontend/src/components/layout/navigation.ts b/frontend/src/components/layout/navigation.ts
+index 3a630a2..43b1294 100644
+--- a/frontend/src/components/layout/navigation.ts
++++ b/frontend/src/components/layout/navigation.ts
+@@ -1,17 +1,3 @@
+-import {
+-  FolderOpen,
+-  Home,
+-  MessageCircle,
+-  Package,
+-  Palette,
+-  Settings,
+-  Star,
+-  Store,
+-  UserPen,
+-} from 'lucide-react';
++import { Home, MessageCircle, Palette, Settings, UserPen } from 'lucide-react';
+ import type { LucideIcon } from 'lucide-react';
+-import { ITEMS_PATH, MY_ITEMS_PATH } from '@/lib/paths';
+-
+-/** How an entry that shares the `/items` path decides it is active — see `useNavEntryActive`. */
+-export type NavActiveRule = 'catalog' | 'mine';
+ 
+@@ -34,3 +20,2 @@ export interface NavLinkEntry extends NavEntryBase {
+   end?: boolean;
+-  active?: NavActiveRule;
+   soon?: never;
+@@ -43,3 +28,2 @@ export interface NavSoonEntry extends NavEntryBase {
+   end?: never;
+-  active?: never;
+ }
+@@ -64,3 +48,3 @@ export const isSoonEntry = (entry: NavEntry): entry is NavSoonEntry => entry.soo
+  *
+- * - `mobile: 'tab'` entries become tabs (Inicio, and the catalogue as «Catálogo»).
++ * - `mobile: 'tab'` entries become tabs (Inicio).
+  * - `mobile: 'drawer'` entries go in the account panel, under the same group heading.
+@@ -72,35 +56,3 @@ export const NAV_GROUPS: NavGroupConfig[] = [
+     label: 'Principal',
+-    entries: [
+-      { id: 'home', label: 'Inicio', icon: Home, to: '/', end: true, mobile: 'tab' },
+-      {
+-        id: 'catalog',
+-        label: 'Explorar catálogo',
+-        tabLabel: 'Catálogo',
+-        icon: Store,
+-        to: ITEMS_PATH,
+-        active: 'catalog',
+-        mobile: 'tab',
+-      },
+-    ],
+-  },
+-  {
+-    id: 'collections',
+-    label: 'Colecciones',
+-    drawerOrder: 1,
+-    entries: [
+-      {
+-        id: 'collections',
+-        label: 'Ver colecciones',
+-        icon: FolderOpen,
+-        to: '/colecciones',
+-        mobile: 'drawer',
+-      },
+-      {
+-        id: 'featured-collections',
+-        label: 'Colecciones destacadas',
+-        icon: Star,
+-        soon: true,
+-        mobile: 'drawer',
+-      },
+-    ],
++    entries: [{ id: 'home', label: 'Inicio', icon: Home, to: '/', end: true, mobile: 'tab' }],
+   },
+@@ -111,10 +63,2 @@ export const NAV_GROUPS: NavGroupConfig[] = [
+     entries: [
+-      {
+-        id: 'my-items',
+-        label: 'Mis items',
+-        icon: Package,
+-        to: MY_ITEMS_PATH,
+-        active: 'mine',
+-        mobile: 'drawer',
+-      },
+       { id: 'messages', label: 'Mensajes', icon: MessageCircle, soon: true, mobile: 'drawer' },
+@@ -134,3 +78,3 @@ export const NAV_GROUPS: NavGroupConfig[] = [
+     label: 'Desarrollo',
+-    drawerOrder: 2,
++    drawerOrder: 1,
+     entries: [
+diff --git a/frontend/src/components/layout/useNavEntryActive.test.tsx b/frontend/src/components/layout/useNavEntryActive.test.tsx
+index 44c6060..2d486a5 100644
+--- a/frontend/src/components/layout/useNavEntryActive.test.tsx
++++ b/frontend/src/components/layout/useNavEntryActive.test.tsx
+@@ -28,13 +28,9 @@ describe('useNavEntryActive', () => {
+ 
+-  it('marks the catalogue on /items and on an item, not the owner view', () => {
+-    expect(activeAt('/items')).toEqual(['catalog']);
+-    expect(activeAt('/items/5')).toEqual(['catalog']);
++  it('does not mark Inicio on any other path', () => {
++    expect(activeAt('/items')).toEqual([]);
+   });
+ 
+-  it('marks only «Mis items» on /items?mine=true', () => {
+-    expect(activeAt('/items?mine=true')).toEqual(['my-items']);
+-  });
+-
+-  it('treats mine=anything-else as the plain catalogue', () => {
+-    expect(activeAt('/items?mine=false')).toEqual(['catalog']);
++  it('matches an ordinary entry as a prefix', () => {
++    expect(activeAt('/components-ui')).toEqual(['ui-components']);
++    expect(activeAt('/components-ui/extra')).toEqual(['ui-components']);
+   });
+@@ -42,13 +38,8 @@ describe('useNavEntryActive', () => {
+   it('ignores a trailing slash and the case of the path', () => {
+-    expect(activeAt('/items/?mine=true')).toEqual(['my-items']);
+-    expect(activeAt('/Items')).toEqual(['catalog']);
++    expect(activeAt('/components-ui/')).toEqual(['ui-components']);
++    expect(activeAt('/Components-UI')).toEqual(['ui-components']);
+   });
+ 
+-  it('does not mistake a longer path for the catalogue', () => {
+-    expect(activeAt('/items-extra')).toEqual([]);
+-  });
+-
+-  it('matches an ordinary entry as a prefix', () => {
+-    expect(activeAt('/colecciones/3')).toEqual(['collections']);
+-    expect(activeAt('/components-ui')).toEqual(['ui-components']);
++  it('does not mistake a longer path for an entry', () => {
++    expect(activeAt('/components-ui-extra')).toEqual([]);
+   });
+diff --git a/frontend/src/components/layout/useNavEntryActive.ts b/frontend/src/components/layout/useNavEntryActive.ts
+index aafce78..1d5a332 100644
+--- a/frontend/src/components/layout/useNavEntryActive.ts
++++ b/frontend/src/components/layout/useNavEntryActive.ts
+@@ -1,3 +1,2 @@
+ import { matchPath, useLocation } from 'react-router-dom';
+-import { ITEMS_PATH, isMineView } from '@/lib/paths';
+ import type { NavLinkEntry } from '@/components/layout/navigation';
+@@ -6,25 +5,10 @@ import type { NavLinkEntry } from '@/components/layout/navigation';
+  * Returns the one rule every navigation surface uses to mark an entry active.
+- * `NavLink` ignores the query string, so it would mark «Explorar catálogo» and
+- * «Mis items» together (both live on `/items`); this resolves them explicitly:
+- * the owner view is `/items` with `mine=true`, and the catalogue is `/items`
+- * and `/items/*` otherwise. Paths go through `matchPath`, so they match as
+- * the router does: case-insensitive and ignoring a trailing slash.
++ * Paths go through `matchPath`, so they match as the router does:
++ * case-insensitive and ignoring a trailing slash.
+  */
+ export const useNavEntryActive = () => {
+-  const { pathname, search } = useLocation();
++  const { pathname } = useLocation();
+ 
+-  const onCatalog = matchPath({ path: ITEMS_PATH, end: false }, pathname) !== null;
+-  const onOwnerView =
+-    matchPath({ path: ITEMS_PATH, end: true }, pathname) !== null &&
+-    isMineView(new URLSearchParams(search));
+-
+-  return (entry: NavLinkEntry): boolean => {
+-    if (entry.active === 'mine') {
+-      return onOwnerView;
+-    }
+-    if (entry.active === 'catalog') {
+-      return onCatalog && !onOwnerView;
+-    }
+-    return matchPath({ path: entry.to, end: entry.end ?? false }, pathname) !== null;
+-  };
++  return (entry: NavLinkEntry): boolean =>
++    matchPath({ path: entry.to, end: entry.end ?? false }, pathname) !== null;
+ };
+diff --git a/scripts/setup.py b/scripts/setup.py
+index f3a415e..a7d6841 100644
+--- a/scripts/setup.py
++++ b/scripts/setup.py
+@@ -14,3 +14,3 @@ Leaves the machine ready to work on backend and frontend *outside* Docker
+   5. pre-commit git hooks installed
+-  6. PostgreSQL container up + Alembic migrations + seed data
++  6. PostgreSQL container up + Alembic migrations
+ 
+@@ -220,3 +220,3 @@ def start_database() -> bool:
+         warn(
+-            "no se encuentra `docker` en el PATH; me salto base de datos, migraciones y seed"
++            "no se encuentra `docker` en el PATH; me salto base de datos y migraciones"
+         )
+@@ -225,3 +225,3 @@ def start_database() -> bool:
+     if code != 0:
+-        warn("Docker no esta arrancado; me salto base de datos, migraciones y seed")
++        warn("Docker no esta arrancado; me salto base de datos y migraciones")
+         return False
+@@ -250,3 +250,3 @@ def start_database() -> bool:
+         f"PostgreSQL no llego a healthy en {DB_WAIT_TIMEOUT_SECONDS}s; me salto "
+-        "migraciones y seed (reintentalo con `make migrate` y `make seed`)"
++        "las migraciones (reintentalo con `make migrate`)"
+     )
+@@ -255,7 +255,4 @@ def start_database() -> bool:
+ 
+-def migrate_and_seed(seed: bool) -> None:
+-    python = str(venv_python())
+-    run([python, "-m", "alembic", "upgrade", "head"], cwd=BACKEND)
+-    if seed:
+-        run([python, "seed.py"], cwd=BACKEND)
++def migrate() -> None:
++    run([str(venv_python()), "-m", "alembic", "upgrade", "head"], cwd=BACKEND)
+ 
+@@ -300,3 +297,3 @@ def main() -> int:
+         action="store_true",
+-        help="no arranca PostgreSQL ni aplica migraciones/seed",
++        help="no arranca PostgreSQL ni aplica las migraciones",
+     )
+@@ -307,7 +304,2 @@ def main() -> int:
+     )
+-    parser.add_argument(
+-        "--no-seed",
+-        action="store_true",
+-        help="aplica las migraciones pero no carga datos de ejemplo",
+-    )
+     args = parser.parse_args()
+@@ -338,3 +330,3 @@ def main() -> int:
+ 
+-    step(6, total, "Base de datos: contenedor, migraciones y datos de ejemplo")
++    step(6, total, "Base de datos: contenedor y migraciones")
+     if args.skip_db:
+@@ -342,3 +334,3 @@ def main() -> int:
+     elif start_database():
+-        migrate_and_seed(seed=not args.no_seed)
++        migrate()
+ 
