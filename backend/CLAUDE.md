@@ -66,7 +66,7 @@ backend/
 │   │       │   ├── user_repository.py
 │   │       │   └── database.py                # Engine, session factory, get_db_session
 │   │       ├── security/          # Implementations of the service ports
-│   │       │   ├── password_hasher.py         # Implements PasswordHasher (bcrypt)
+│   │       │   ├── password_hasher.py         # Implements PasswordHasher (Argon2)
 │   │       │   └── jwt_token_service.py       # Implements TokenService
 │   │
 │   ├── config/                    # Application configuration

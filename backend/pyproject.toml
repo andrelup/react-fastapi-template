@@ -23,12 +23,8 @@ dependencies = [
     "pydantic==2.13.5",
     "pydantic-settings==2.15.0",
     "structlog==26.1.0",
-    "python-jose[cryptography]==3.5.0",
-    "passlib[bcrypt]==1.7.4",
-    # passlib 1.7.4's bcrypt backend detection breaks with bcrypt>=4.1
-    # (the `__about__` module was removed upstream). Stay below it until passlib
-    # ships a fix — this pin outlives the blanket pinning above.
-    "bcrypt==4.0.1",
+    "PyJWT==2.15.1",
+    "pwdlib[argon2]==0.3.1",
     "email-validator==2.3.0",
 ]
 
@@ -41,8 +37,6 @@ dev = [
     "mypy==2.3.1",
     "pre-commit==4.6.2",
     "pytest-cov==7.1.0",
-    "types-passlib==1.7.7.20260211",
-    "types-python-jose==3.5.0.20260408",
     # Only used by `seed.py` (dev fixtures, run on the host). The Docker image
     # copies `src/` alone, so faker must never ship to production.
     "faker==40.37.0",

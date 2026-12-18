@@ -13,7 +13,10 @@ Read the document for the layer you are about to touch **before** writing code.
 | [Adding a Feature End to End](./adding-a-feature.md) | Adding a whole domain slice, backend and frontend. What spans both stacks: the order the two halves are built in, the API contract where they meet, the four authorization shapes, and the traps that only appear when a change crosses a layer. Each stack's own order is in its architecture document. |
 | [The Example Domain](./the-example-domain.md) | Working on the sample catalogue, or removing it. The `example/`-per-layer convention, the one-way dependency it rests on, and the step-by-step deletion procedure. |
 
-The template's permanent core is the architecture, the styles and design, and auth; the sample
+The template's permanent core is the architecture and the styles and design. Auth is core too,
+outside the `example/` folders, but only as a starting point: each project closes the open
+registration and may swap the login for an external identity provider such as Keycloak
+([ADR 0003](./adr/0003-roles-y-registro-abierto.md)). The sample
 catalogue and the navigation entries that point at it are a replaceable example, kept in an
 `example/` folder per layer. The dependency runs example → core, never the reverse; the few core files
 that wire the sample in are listed in the removal procedure of the example-domain document.

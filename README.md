@@ -11,7 +11,9 @@ La plantilla resuelve la arquitectura, no un negocio concreto. Esto es lo que ha
 **Núcleo de la plantilla:**
 
 - **Registro e inicio de sesión** — alta de cuenta y autenticación con JWT, con la sesión persistida
-  en el cliente y restaurada al recargar.
+  en el cliente y restaurada al recargar. Es núcleo porque no forma parte del ejemplo y quitar el
+  catálogo no lo toca, pero es un punto de partida: cada proyecto tiene que cerrar al menos el
+  registro abierto, y puede sustituir el login entero por un proveedor de identidad como Keycloak.
 - **Roles diferenciados** — `admin`, `editor` y `viewer`, jerárquicos, con rutas de la SPA
   protegidas por rol. Son una **simulación del mecanismo**, no un modelo de permisos. El formulario
   de registro no deja elegir rol y crea cuentas `viewer`, pero la API es abierta y acepta el rol que
@@ -299,7 +301,11 @@ encuentran acaba como SARIF en la pestaña *Security* del repositorio:
   escanea el sistema de ficheros y las dos imágenes. Es el único sitio de CI que
   comprueba que los `Dockerfile` construyen, así que uno roto sale en rojo.
   `backend/` no tiene lockfile: las dependencias de Python solo se ven al
-  escanear su imagen.
+  escanear su imagen. Separa avisar de bloquear: todas las vulnerabilidades
+  críticas y altas llegan a la pestaña *Security* (SARIF), tengan parche o no,
+  pero el job solo falla si alguna tiene versión corregida o si hay un secreto.
+  El resumen del job las lista por separado. Las que no tienen parche salen
+  como aviso y su alerta se cierra sola cuando la dependencia desaparece.
 
 Las acciones de terceros van fijadas por SHA de commit, y el binario de Trivy
 por versión: `trivy-action` fue comprometida en marzo de 2026
@@ -374,7 +380,9 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 **Lo que ya trae:**
 
-- Contraseñas guardadas con bcrypt y JWT con el algoritmo fijado.
+- Contraseñas guardadas con Argon2 y JWT con el algoritmo fijado. Si vienes de una
+  copia anterior con hashes bcrypt, esos usuarios reciben 401: recrea la base de
+  desarrollo.
 - Secretos y direcciones sin valor por defecto en el código; si falta uno, la
   plataforma no arranca, y el error no imprime los valores leídos.
 - CORS limitado a los orígenes del `.env`.
@@ -409,8 +417,9 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
   RS256 o a un proveedor de identidad.
 - bcrypt solo tiene en cuenta los primeros 72 bytes de la contraseña, aunque el
   registro acepta hasta 128 caracteres.
-- Las dependencias transitivas de Python no están fijadas, y Trivy no avisa de las
-  vulnerabilidades que aún no tienen parche (`ignore-unfixed`).
+- Las dependencias transitivas de Python no están fijadas. Trivy avisa de las
+  vulnerabilidades que aún no tienen parche (pestaña *Security* y resumen del
+  job), pero no ponen el job en rojo.
 
 > **Free to use for anything, production included.** react-fastapi-template is
 > provided as is, without warranty or a formal security audit, and its author
