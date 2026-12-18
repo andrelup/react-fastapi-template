@@ -380,7 +380,9 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 **Lo que ya trae:**
 
-- Contraseñas guardadas con bcrypt y JWT con el algoritmo fijado.
+- Contraseñas guardadas con Argon2 y JWT con el algoritmo fijado. Si vienes de una
+  copia anterior con hashes bcrypt, esos usuarios reciben 401: recrea la base de
+  desarrollo.
 - Secretos y direcciones sin valor por defecto en el código; si falta uno, la
   plataforma no arranca, y el error no imprime los valores leídos.
 - CORS limitado a los orígenes del `.env`.

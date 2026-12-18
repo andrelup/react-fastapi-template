@@ -31,7 +31,7 @@ The seed is not a special case that gets to bypass the architecture. `backend/CL
 |---|---|
 | `SqlAlchemyUserRepository(session).save(User(...))` | `session.add(UserORM(...))` |
 | `SqlAlchemyItemRepository(session).save(Item(...))` | `INSERT INTO items ...` |
-| `BcryptPasswordHasher().hash(pw)` | a hardcoded bcrypt digest |
+| `Argon2PasswordHasher().hash(pw)` | a hardcoded Argon2 digest |
 | `async_session_factory()` from `persistence/database.py` | a second `create_async_engine` |
 
 Every `save()` commits and returns the domain object with its DB-assigned `id`. That id is what the next layer needs, so **capture the return value** — the object you passed in still has `id=None`.

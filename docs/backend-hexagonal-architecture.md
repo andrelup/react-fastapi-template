@@ -13,7 +13,7 @@ This document describes the architecture **as implemented today**. Companion doc
 ## 1. The core idea
 
 The business logic sits in the centre and knows nothing about the outside world. Everything
-external — HTTP, PostgreSQL, JWT, bcrypt — is an **adapter** plugged into a **port** that the
+external — HTTP, PostgreSQL, JWT, Argon2 — is an **adapter** plugged into a **port** that the
 domain declares.
 
 ```
@@ -32,7 +32,7 @@ domain declares.
                     │  persistence · security    │
                     └──────────────┬─────────────┘
                                    │
-                              PostgreSQL, JWT, bcrypt
+                              PostgreSQL, JWT, Argon2
 ```
 
 **Imports always point inwards.** The domain is the only layer with no imports from anywhere else
@@ -72,7 +72,7 @@ backend/src/
     └── outbound/                    How the domain reaches the world
         ├── persistence/             Base + UserORM, session factory, user_repository
         │   └── example/             The removable sample domain (see the-example-domain.md)
-        └── security/                BcryptPasswordHasher, JwtTokenService
+        └── security/                Argon2PasswordHasher, JwtTokenService
 ```
 
 That is the whole tree as it stands today. The template ships the authentication slice end to end;
@@ -94,13 +94,13 @@ there: add a package when you add the adapter that fills it, never before.
 Inside `src/domain/` the only permitted imports are the standard library (`dataclasses`, `typing`,
 `enum`, `datetime`…) and other `src.domain.*` modules.
 
-**Forbidden inside `domain/`:** `fastapi`, `sqlalchemy`, `pydantic`, `jose`, `passlib`, `httpx`,
+**Forbidden inside `domain/`:** `fastapi`, `sqlalchemy`, `pydantic`, `jwt`, `pwdlib`, `httpx`,
 and any `src.adapters.*` import.
 
 This is currently true with zero violations. Verify your change with:
 
 ```bash
-grep -rE "fastapi|sqlalchemy|pydantic|jose|passlib|src\.adapters" backend/src/domain/
+grep -rE "fastapi|sqlalchemy|pydantic|jwt|pwdlib|src\.adapters" backend/src/domain/
 ```
 
 The command must print nothing.
@@ -376,7 +376,7 @@ implies. Example: adding reviews.
 
 ## 7. What NOT to do
 
-- Do not import `fastapi`, `sqlalchemy`, `pydantic`, `jose` or `passlib` inside `domain/`.
+- Do not import `fastapi`, `sqlalchemy`, `pydantic`, `jwt` or `pwdlib` inside `domain/`.
 - Do not import `src.adapters` from `src.domain`, in any form, including inside a function body or
   a `TYPE_CHECKING` block.
 - Do not raise `HTTPException` outside the inbound adapters.

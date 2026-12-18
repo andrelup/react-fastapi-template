@@ -35,7 +35,7 @@ backend/src/
 │   └── outbound/        # How the domain reaches the outside
 │       ├── persistence/ # SQLAlchemy models + repository implementations
 │       │   └── example/ # ORM models of the example catalogue, deletable as a unit
-│       └── security/    # PasswordHasher (bcrypt), TokenService (JWT)
+│       └── security/    # PasswordHasher (Argon2), TokenService (JWT)
 └── config/              # Settings, dependency injection container
 ```
 
@@ -83,7 +83,7 @@ class ItemRepository(Protocol):
 - Dependency injection: wiring ports to adapters via FastAPI Depends
 - Request/response validation with Pydantic v2 schemas
 - Async request handling with async/await throughout
-- Security: JWT auth, role-based access (admin/editor/viewer), password hashing with bcrypt
+- Security: JWT auth, role-based access (admin/editor/viewer), password hashing with Argon2
 - OpenAPI documentation via FastAPI's automatic Swagger
 - CORS configuration for frontend communication
 - Performance optimization and structured logging with structlog
@@ -105,7 +105,7 @@ class ItemRepository(Protocol):
 - Organize code strictly by hexagonal layers, not by feature
 - Leverage Pydantic v2 models for all validation and parsing
 - Use FastAPI's Depends() to inject domain services into routers
-- Implement auth with python-jose (JWT) + passlib (bcrypt)
+- Implement auth with PyJWT (JWT) + pwdlib (Argon2)
 - Write async endpoints using `async def` always
 - Create middleware for: error handling, logging (structlog), CORS
 - Use pydantic-settings for environment configuration

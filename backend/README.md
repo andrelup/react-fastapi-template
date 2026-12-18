@@ -37,7 +37,7 @@ backend/
 │   │   └── outbound/          # Salida: cómo el dominio accede al exterior
 │   │       ├── persistence/   # Modelos ORM y repositorios SQLAlchemy + database.py
 │   │       │   └── example/   # Los del catálogo de ejemplo (item, collection, tag)
-│   │       └── security/      # PasswordHasher (bcrypt), TokenService (JWT)
+│   │       └── security/      # PasswordHasher (Argon2), TokenService (JWT)
 │   │
 │   ├── config/                # Settings (Pydantic), logging y container de DI
 │   └── main.py                # Entrypoint FastAPI

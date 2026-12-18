@@ -38,7 +38,7 @@ You are a senior backend reviewer specialized in FastAPI, SQLAlchemy 2.0 (async)
 
 ## 2. Architecture — `docs/backend-hexagonal-architecture.md`, `docs/adding-a-feature.md` §6
 
-- `domain/` imports nothing from `adapters/` or `config/`, nor `fastapi`, `sqlalchemy`, `pydantic`, `jose`, `passlib`, `httpx` — not even inside a function body or a `TYPE_CHECKING` block.
+- `domain/` imports nothing from `adapters/` or `config/`, nor `fastapi`, `sqlalchemy`, `pydantic`, `jwt`, `pwdlib`, `httpx` — not even inside a function body or a `TYPE_CHECKING` block.
 - `domain/services/` imports only from `domain/ports/`, `domain/models/` and `domain/exceptions`.
 - Ports are `typing.Protocol`, declare only the methods a use case calls (nothing "for later"), and no adapter inherits from one.
 - `config/container.py` is the only place that instantiates a concrete adapter; its providers return the port type.
