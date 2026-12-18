@@ -1,60 +1,56 @@
-# Política de seguridad
+# Security policy
 
-## Versiones con soporte
+## Supported versions
 
-react-fastapi-template es una plantilla y no publica versiones. Las correcciones de seguridad
-entran en `develop` y, con el siguiente lote, en `main`:
+react-fastapi-template is a template and publishes no releases. Security fixes land in `develop`
+and, with the next batch, in `main`:
 
-| Rama      | Recibe correcciones |
-|-----------|---------------------|
-| `develop` | Sí                  |
-| `main`    | Sí, con el siguiente lote desde `develop` |
+| Branch    | Receives fixes |
+|-----------|----------------|
+| `develop` | Yes            |
+| `main`    | Yes, with the next batch from `develop` |
 
-Un proyecto creado con *Use this template* no recibe nada de forma automática: GitHub no
-sincroniza las copias con la plantilla. Si tu proyecto parte de una versión anterior, aplica la
-corrección tú mismo a partir del aviso publicado.
+A project created with *Use this template* receives nothing automatically: GitHub does not keep
+copies in sync with the template. If your project started from an earlier version, apply the fix
+yourself from the published advisory.
 
-## Cómo avisar de una vulnerabilidad
+## Reporting a vulnerability
 
-**No la publiques en una issue, en una pull request ni en ningún otro sitio público.**
+**Do not disclose it in an issue, a pull request or anywhere else in public.**
 
-Avísala en privado desde la pestaña *Security* de este repositorio, con *Report a
-vulnerability*. El aviso solo lo ven quien lo envía y los administradores del repositorio. No
-hay ningún otro canal de contacto.
+Report it privately from this repository's *Security* tab, with *Report a vulnerability*. Only
+the reporter and the repository administrators can see the report. There is no other contact
+channel.
 
-Incluye, si puedes:
+If you can, include:
 
-- Qué componente afecta (backend, frontend, imágenes Docker, `docker-compose.yml`, workflows de
-  GitHub Actions…) y la rama o el commit en el que lo has visto.
-- Los pasos para reproducirlo o una prueba de concepto mínima.
-- Qué puede conseguir un atacante: leer datos de otro usuario, escalar de rol, ejecutar
-  código…
-- Si conoces una corrección o una forma de mitigarlo.
+- The affected component (backend, frontend, Docker images, `docker-compose.yml`, GitHub Actions
+  workflows…) and the branch or commit where you found it.
+- Steps to reproduce it, or a minimal proof of concept.
+- What an attacker can achieve: read another user's data, escalate their role, run code…
+- A fix or a mitigation, if you know one.
 
-## Qué pasa después
+## What happens next
 
-El proyecto lo mantiene una sola persona en su tiempo libre, así que **no hay plazos
-garantizados**. Lo habitual es:
+The project is maintained by a single person in their spare time, so **there are no guaranteed
+response times**. The usual course is:
 
-1. Confirmar que se ha recibido el aviso y si se reproduce.
-2. Preparar la corrección en privado, en el propio aviso de seguridad.
-3. Publicar la corrección en `develop` y, después, el aviso de seguridad, con el crédito a quien
-   lo envió si así lo quiere.
+1. Confirm that the report was received and whether it reproduces.
+2. Prepare the fix privately, inside the security advisory itself.
+3. Publish the fix in `develop` and then the advisory, crediting the reporter if they wish.
 
-## Qué no se considera una vulnerabilidad
+## What is not a vulnerability
 
-La plantilla documenta en el `README.md`, apartado «Uso en producción», lo que **tiene que hacer
-cada proyecto antes de publicar**. Son decisiones conocidas, no fallos, y no hace falta avisar de
-ellas:
+The template documents in `README.md`, section «Uso en producción», what **every project must do
+before going live**. These are known decisions, not flaws, and need no report:
 
-- El registro abierto: `POST /auth/register` acepta el rol que le mandan (ver
+- The open registration: `POST /auth/register` accepts whatever role it is sent (see
   [ADR 0003](./docs/adr/0003-roles-y-registro-abierto.md)).
-- Los secretos de ejemplo de `.env.example`, que son públicos.
-- Que no haya límite de intentos en el login, ni cabeceras de seguridad ni HTTPS en las
-  imágenes.
-- El puerto de PostgreSQL publicado por el compose y `/docs` y `/openapi.json` públicos.
-- Las contraseñas conocidas de las cuentas que crea `make seed`, que solo es para desarrollo.
+- The example secrets in `.env.example`, which are public.
+- No login rate limiting, and no security headers or HTTPS in the images.
+- The PostgreSQL port published by the compose file, and `/docs` and `/openapi.json` being public.
+- The known passwords of the accounts created by `make seed`, which is for development only.
 
-Las vulnerabilidades de una dependencia de terceros (FastAPI, React…) se avisan a ese proyecto.
-Avisa aquí solo si la plantilla la usa de una forma que la hace explotable, o si fija una versión
-afectada que ya tiene corrección.
+Vulnerabilities in a third-party dependency (FastAPI, React…) should be reported to that
+project. Report them here only if the template uses it in a way that makes it exploitable, or
+pins an affected version that already has a fix.

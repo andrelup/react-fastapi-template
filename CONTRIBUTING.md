@@ -1,130 +1,138 @@
-# Cómo contribuir
+# Contributing
 
-Gracias por querer mejorar react-fastapi-template. El proyecto lo mantiene una sola persona, el
-colaborador del repo, que decide qué se hace, con qué prioridad y cuándo. Esta guía explica cómo
-trabajar para que tu contribución se pueda revisar y aceptar sin idas y vueltas.
+Thanks for wanting to improve react-fastapi-template. The project is maintained by a single
+person, the repo collaborator, who decides what gets done, with what priority and when. This
+guide explains how to work so that your contribution can be reviewed and accepted without back
+and forth.
 
-Al participar aceptas el [Código de conducta](CODE_OF_CONDUCT.md). Si lo que has encontrado es una
-vulnerabilidad, **no abras una issue**: sigue la [política de seguridad](SECURITY.md).
+By taking part you accept the [Code of Conduct](CODE_OF_CONDUCT.md). If what you found is a
+vulnerability, **do not open an issue**: follow the [security policy](SECURITY.md).
 
-## Levantar el entorno
+## Languages
 
-Necesitas **Python 3.12+**, **Node.js 24** (la versión mayor de `frontend/.nvmrc`), **Docker** y
-**Docker Compose**. Desde la raíz del repo:
+The code, its comments and the commit messages are in English. Issues, pull requests, the UI
+copy and the human-facing docs (the four `README.md` files, the ADRs in `docs/adr/` and the guide
+in `backend/docs/`) are in Spanish. This guide, the security policy and the code of conduct are
+in English so that anyone can read them.
+
+## Setting up the environment
+
+You need **Python 3.12+**, **Node.js 24** (the major version in `frontend/.nvmrc`), **Docker**
+and **Docker Compose**. From the repo root:
 
 ```bash
 make setup
 ```
 
-Crea el `.env` a partir de `.env.example`, el entorno virtual `.venv/`, instala las dependencias de
-los dos stacks, engancha los hooks de `pre-commit` y levanta PostgreSQL con las migraciones y los
-datos de ejemplo. Es idempotente: se puede relanzar sin miedo.
+It creates `.env` from `.env.example` and the `.venv/` virtual environment, installs both stacks'
+dependencies, hooks up `pre-commit`, and starts PostgreSQL with the migrations and the sample
+data. It is idempotent: you can run it again safely.
 
-Para trabajar, tres terminales:
+To work, use three terminals:
 
 ```bash
-make dev         # PostgreSQL 16 en Docker, en background
-make dev-back    # API en http://localhost:8000/docs
-make dev-front   # SPA en http://localhost:3000
+make dev         # PostgreSQL 16 in Docker, in the background
+make dev-back    # API at http://localhost:8000/docs
+make dev-front   # SPA at http://localhost:3000
 ```
 
-El detalle, las variantes de `make setup` y las credenciales de desarrollo están en el
-[README](README.md#puesta-en-marcha).
+The details, the `make setup` variants and the development credentials are in the
+[README](README.md#puesta-en-marcha) (in Spanish).
 
-## El flujo de trabajo: una issue, una rama, una PR
+## The workflow: one issue, one branch, one PR
 
-Todo cambio nace de una issue y termina en una pull request contra `develop` que la cierra.
+Every change starts from an issue and ends in a pull request against `develop` that closes it.
 
-1. **La issue.** Busca si ya existe una; si no, ábrela con la plantilla de fallo o de mejora. El
-   título lleva el prefijo de Conventional Commits y va en español
-   (`fix(frontend): la redirección tras el login pierde la ruta`), y el cuerpo tiene tres
-   secciones: **Descripción** (qué pasa hoy y por qué es un problema), **Tareas** (pasos concretos
-   y comprobables, tests incluidos) y **Criterio de aceptación** (una afirmación que pueda
-   comprobar alguien que no ha escrito el código). Antes de ponerte con algo grande, comenta en la
-   issue lo que piensas hacer: así no trabajas en algo que no se va a aceptar.
-2. **La rama.** Sale de `develop`, nunca de `main`, y se llama `<n>-<titulo-de-la-issue>`. Si
-   tienes permiso de escritura en el repo, créala vinculada a la issue:
+1. **The issue.** Check whether it already exists; if not, open it with the bug or the feature
+   template. The title carries the Conventional Commits prefix and is written in Spanish
+   (`fix(frontend): la redirección tras el login pierde la ruta`), and the body has three
+   sections: **Descripción** (what happens today and why it is a problem), **Tareas** (concrete,
+   verifiable steps, tests included) and **Criterio de aceptación** (a statement that someone who
+   did not write the code can check). Before starting on something big, comment on the issue
+   with what you plan to do, so you do not work on something that will not be accepted.
+2. **The branch.** It starts from `develop`, never from `main`, and is named
+   `<n>-<issue-title>`. If you have write access to the repo, create it linked to the issue:
 
    ```bash
    gh issue develop <n> --checkout
    ```
 
-   No cambies el nombre que genera: es la convención. Si contribuyes desde un fork, crea en él una
-   rama con el mismo formato a partir de `develop`.
-3. **Los commits.** Siguen [Conventional Commits](#commits), y cada `git commit` pasa los hooks de
-   `pre-commit`.
-4. **La pull request.** Va contra `develop` y su descripción lleva `Closes #<n>`. Esa palabra clave
-   vincula la PR con la issue: cuando la PR se fusiona, GitHub cierra la issue. GitHub solo lo
-   hace con las PR fusionadas en la rama por defecto, y ese es uno de los motivos de que la rama
-   por defecto sea `develop`.
-5. **La revisión.** El colaborador del repo revisa la PR y, si todo está conforme, la fusiona. La
-   fusión y su estrategia son siempre cosa suya, aunque los checks estén en verde.
-6. **`main`.** No recibe PR. Solo recibe los lotes que el colaborador del repo integra desde
+   Do not rename what it generates: that is the convention. If you contribute from a fork, create
+   a branch there with the same format, starting from `develop`.
+3. **The commits.** They follow [Conventional Commits](#commits), and every `git commit` passes
+   the `pre-commit` hooks.
+4. **The pull request.** It targets `develop`, and its description carries `Closes #<n>`. That
+   keyword links the PR to the issue: when the PR is merged, GitHub closes the issue. GitHub only
+   does so for PRs merged into the default branch, which is one reason the default branch is
    `develop`.
+5. **The review.** The repo collaborator reviews the PR and, if everything is in order, merges
+   it. The merge and its strategy are always their call, however green the checks are.
+6. **`main`.** It takes no PRs. It only receives the batches that the repo collaborator merges
+   from `develop`.
 
 ## Commits
 
-[Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) obligatorios, con el
-mensaje **en inglés**:
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) are mandatory, with the
+message **in English**:
 
 ```text
-<tipo>(<scope>): <asunto en imperativo, en minúscula y sin punto final> (#<n>)
+<type>(<scope>): <subject in the imperative, lowercase, no trailing period> (#<n>)
 ```
 
-- **Tipos:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`.
-- **Scope:** el módulo que toca: `backend`, `frontend`, `infra` o `ci`. Se omite si el cambio es
-  transversal a todo el monorepo.
-- **Referencia a la issue:** al final del asunto, entre paréntesis.
+- **Types:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`.
+- **Scope:** the module it touches: `backend`, `frontend`, `infra` or `ci`. Leave it out when the
+  change cuts across the whole monorepo.
+- **Issue reference:** at the end of the subject, in parentheses.
 
 ```text
 feat(backend): add the item search endpoint (#42)
 fix(frontend): keep the requested route after login (#57)
 ```
 
-Un commit es una unidad que se revisa sola: no mezcles `backend/` y `frontend/`, ni un cambio
-funcional con un reformateo general.
+A commit is a unit that can be reviewed on its own: do not mix `backend/` and `frontend/`, nor a
+functional change with a sweeping reformat.
 
-## Antes de abrir la pull request
+## Before opening the pull request
 
-Los hooks de `pre-commit` ya pasan ruff (lint y formato) y mypy en el backend, y ESLint y Prettier
-en el frontend. No los saltes con `--no-verify`: CI ejecuta lo mismo y falla igual. Además, pasa
-en local:
+The `pre-commit` hooks already run ruff (lint and format) and mypy on the backend, and ESLint and
+Prettier on the frontend. Do not skip them with `--no-verify`: CI runs the same checks and fails
+the same way. On top of that, run locally:
 
 ```bash
-make lint                                 # ruff check + mypy --strict, y ESLint
+make lint                                 # ruff check + mypy --strict, and ESLint
 npm --prefix frontend run typecheck       # tsc --noEmit
-make test-back                            # pytest con cobertura; falla por debajo del 80 %
-npm --prefix frontend run test:coverage   # vitest con cobertura; falla por debajo del 80 %
+make test-back                            # pytest with coverage; fails below 80 %
+npm --prefix frontend run test:coverage   # vitest with coverage; fails below 80 %
 ```
 
-`make test-front` ejecuta los tests del frontend sin medir la cobertura: para comprobar el umbral
-hace falta `test:coverage`. Los umbrales viven en `backend/pyproject.toml` y en
-`frontend/vite.config.ts`, no en los workflows.
+`make test-front` runs the frontend tests without measuring coverage: checking the threshold
+takes `test:coverage`. The thresholds live in `backend/pyproject.toml` and
+`frontend/vite.config.ts`, not in the workflows.
 
-Y comprueba que:
+And check that:
 
-- **Todo código nuevo lleva tests.** El tipado estricto es obligatorio en los dos stacks: mypy
-  `--strict` y TypeScript `strict`.
-- **La documentación sigue siendo cierta.** Los `README.md`, los ADR de `docs/adr/` y la guía de
-  `backend/docs/` se escriben en español; los `CLAUDE.md`, el resto de `docs/` y `.claude/`, en
-  inglés. El código y sus comentarios, en inglés, y los textos de la interfaz, en español.
-- **No subes secretos.** Ni `.env`, ni tokens, ni URL de bases de datos. Si añades una variable,
-  va en `.env.example` con un valor de ejemplo.
-- **Si tomas una decisión de arquitectura**, queda escrita en un ADR nuevo de `docs/adr/`.
+- **All new code has tests.** Strict typing is mandatory in both stacks: mypy `--strict` and
+  TypeScript `strict`.
+- **The documentation is still true**, in the language each file is written in (see
+  [Languages](#languages)).
+- **You commit no secrets.** No `.env`, tokens or database URLs. A new variable goes into
+  `.env.example` with an example value.
+- **An architecture decision** is recorded in a new ADR under `docs/adr/`.
 
-### Pull requests desde un fork
+### Pull requests from a fork
 
-Los jobs de tests de CI leen su configuración de un secret del repositorio, y GitHub no entrega
-los secrets a las PR que vienen de un fork. En tu PR, `test-backend` y `test-frontend` fallarán con
-el aviso de que falta el secret `CI_DOTENV`; los dos jobs `lint` no lo necesitan y se ejecutan
-igual. Pasa los tests en local y dilo en la descripción de la PR.
+The CI test jobs read their configuration from a repository secret, and GitHub does not pass
+secrets to pull requests that come from a fork. In your PR, `test-backend` and `test-frontend`
+will fail saying that the `CI_DOTENV` secret is missing; the two `lint` jobs do not need it and
+run anyway. Run the tests locally and say so in the PR description.
 
-## Dependencias
+## Dependencies
 
-Dependabot propone cada semana las actualizaciones de los tres ecosistemas: pip para el backend,
-npm para el frontend y las acciones de GitHub Actions. Abre **una PR por dependencia**, sin
-agruparlas, porque las dependencias directas se actualizan de una en una y cada cambio se revisa
-(ver [ADR 0010](docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md)).
+Every week Dependabot proposes the updates for the three ecosystems: pip for the backend, npm for
+the frontend and the GitHub Actions actions. It opens **one PR per dependency**, without grouping
+them, because direct dependencies are updated one at a time and each change is reviewed (see
+[ADR 0010](docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md), in Spanish).
 
-Si tu cambio necesita una librería nueva, añádela con la versión fijada en `backend/pyproject.toml`
-o en `frontend/package.json` (con su `package-lock.json`) y explica en la PR por qué hace falta.
+If your change needs a new library, add it with a pinned version to `backend/pyproject.toml` or
+to `frontend/package.json` (with its `package-lock.json`), and explain in the PR why it is
+needed.
