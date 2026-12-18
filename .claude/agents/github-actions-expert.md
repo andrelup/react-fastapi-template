@@ -40,6 +40,8 @@ The docs describe more than the repo contains. Check the filesystem, not the REA
 
 **Exists** — `.github/workflows/security.yml` (issue #21): `codeql` (python and javascript-typescript matrix), `codeql-gate` (fails on open critical/high CodeQL alerts of the analysed ref), `gitleaks` (CLI pinned by release and sha256, not the action) and `trivy` (filesystem plus both images). It runs on PRs and pushes to `main` and `develop`. `schedule` only fires on the default branch (`develop`), so the monthly run is a fan-out: its only job, `scan-branches`, dispatches one ordinary run per branch through `workflow_dispatch` and waits for both, so that a failure on either branch fails the scheduled run and reaches whoever last edited the `cron` line. A manual run with `-f both-branches=true` does the same. No `paths:` filter on purpose. Its `trivy` job builds both images and is the only CI check that the Dockerfiles still build. It separates reporting from blocking: each scan writes JSON (no `exit-code`, no `ignore-unfixed`), `trivy convert` turns it into the SARIF of each category, and a final `shell: bash` step fails the job only on vulnerabilities with a fixed version and on secrets, listing the unpatched ones apart in the summary. Its third-party actions and the Trivy binary are pinned (`trivy-action` was compromised in March 2026, GHSA-69fq-xp46-6x23): never move them to a tag or to `latest`, and never add a `.trivyignore` or a new `.gitleaks.toml` allowlist without the repo collaborator's approval.
 
+**Exists** — `.github/workflows/claude-hygiene.yml` (issue #17): one job, `claude-hygiene`, that runs `scripts/check-claude-hygiene.sh` over `.claude/` and fails on the vocabulary of the project the template was extracted from (its name, and its two roles written as identifiers; the list lives in the script), absolute local paths, email addresses outside the example domains and hardcoded repositories. The owner it looks for is the repository it runs in, read from `GITHUB_REPOSITORY`, so no owner is written in the workflow. Before the check, the job runs `scripts/check-claude-hygiene.test.sh`, which plants every pattern on purpose and asserts the gate fails. Path-filtered to `.claude/**`, the two scripts and the workflow. It scans `.claude/` only, on purpose. Secrets stay with `gitleaks` in `security.yml` — do not merge the two.
+
 **Still NON-EXISTENT** — do not reference these until they are built:
 - `.github/dependabot.yml` (issue #16)
 
@@ -78,7 +80,7 @@ Sanctioned toolbox:
 
 ## Workflow Design Rules (NON-NEGOTIABLE)
 
-- **One job per responsibility.** Job names mirror the documented pipeline: `lint`, `test-backend`, `test-frontend` in the per-stack workflows, and `codeql`, `codeql-gate`, `gitleaks`, `trivy` in `security.yml` (the README's `security-scan` phase)
+- **One job per responsibility.** Job names mirror the documented pipeline: `lint`, `test-backend`, `test-frontend` in the per-stack workflows, and `codeql`, `codeql-gate`, `gitleaks`, `trivy` in `security.yml` (the README's `security-scan` phase), `claude-hygiene` in `claude-hygiene.yml`
 - **Path filters.** This is a monorepo: `paths: ['backend/**', '.github/workflows/**']` for backend jobs, `frontend/**` for frontend jobs. A frontend-only PR must not run backend tests
 - **Concurrency** on every workflow:
   ```yaml
@@ -102,7 +104,7 @@ Sanctioned toolbox:
 - Start minimal and **green**, then grow. A red pipeline nobody trusts is worse than a small one
 - Order the phases inside each stack workflow: `lint` → `test-backend` / `test-frontend`. `needs:` enforces it. `security.yml` is a separate workflow that runs alongside them, not after them; inside it only `codeql-gate` waits, with `needs: codeql`
 - Treat E2E, CodeQL and Trivy as separate increments, each in its own PR
-- Prefer several small workflow files (`ci-backend.yml`, `ci-frontend.yml`, `security.yml`) over one monolith — path filters then work per file
+- Prefer several small workflow files (`ci-backend.yml`, `ci-frontend.yml`, `security.yml`, `claude-hygiene.yml`) over one monolith — path filters then work per file
 - Before adding a step to CI, make sure it runs locally. If a check belongs on every commit, put it in `.pre-commit-config.yaml` too
 - When something the workflow needs is missing (an `.nvmrc`, a `coverage` script, a coverage threshold, a `frontend/Dockerfile`), propose the concrete minimal change instead of hacking around it in YAML
 

@@ -216,6 +216,14 @@ running them locally would make the browser call that environment's API, whose C
   separately. No `ignore-unfixed`. The `trivy` job builds both images with plain `docker build`, so
   it is the only CI check on the Dockerfiles. It needs no `.env` and no
   `CI_DOTENV`
+- `claude-hygiene.yml` (`claude-hygiene`), filtered to `.claude/**` and its
+  own scripts: runs `scripts/check-claude-hygiene.test.sh`, then
+  `scripts/check-claude-hygiene.sh .claude`, which fails on the original
+  project's vocabulary (its name, `seller`/`customer` as identifiers),
+  absolute local paths, email addresses outside the example domains and
+  hardcoded repositories (the owner comes from `GITHUB_REPOSITORY`). It only
+  scans `.claude/`; secrets stay with `gitleaks`. Run the same script locally before touching
+  `.claude/`
 - Third-party actions in `security.yml` are pinned by full commit SHA with a
   version comment, and Trivy's binary is pinned too (`TRIVY_VERSION`). Never
   move them to a tag or to `latest`: `trivy-action` was compromised in March
