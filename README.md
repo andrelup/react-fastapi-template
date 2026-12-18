@@ -425,6 +425,9 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 Es un proyecto open source con un solo colaborador, que lo atiende cuando puede.
 
+Antes de participar, lee la [guía de contribución](CONTRIBUTING.md), el
+[código de conducta](CODE_OF_CONDUCT.md) y la [política de seguridad](SECURITY.md).
+
 - **Issues.** Abre una para avisar de un fallo o proponer una mejora. El autor
   las contesta cuando puede, y decide qué propuestas se hacen, con qué prioridad
   y cuándo.
