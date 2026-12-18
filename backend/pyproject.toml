@@ -35,7 +35,7 @@ dev = [
     "httpx==0.28.1",
     "ruff==0.16.5",
     "mypy==2.3.1",
-    "pre-commit==4.6.2",
+    "pre-commit==4.7.0",
     "pytest-cov==7.1.0",
     # Only used by `seed.py` (dev fixtures, run on the host). The Docker image
     # copies `src/` alone, so faker must never ship to production.
