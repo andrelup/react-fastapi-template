@@ -411,12 +411,6 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
 
 **Límites de las dependencias actuales:**
 
-- `python-jose` 3.5.0 tiene una vulnerabilidad crítica sin versión corregida
-  (CVE-2026-85394). Afecta a quien verifica sin restringir los algoritmos y con
-  claves asimétricas; aquí se usa HS256 y está fijado, pero revísalo si cambias a
-  RS256 o a un proveedor de identidad.
-- bcrypt solo tiene en cuenta los primeros 72 bytes de la contraseña, aunque el
-  registro acepta hasta 128 caracteres.
 - Las dependencias transitivas de Python no están fijadas. Trivy avisa de las
   vulnerabilidades que aún no tienen parche (pestaña *Security* y resumen del
   job), pero no ponen el job en rojo.
