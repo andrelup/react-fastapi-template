@@ -157,11 +157,19 @@ Bash.
 **Use this template** copia los ficheros, pero no los secrets, las etiquetas ni los ajustes del
 repositorio original. Hasta que lo configures, es normal ver el CI en rojo desde el primer push:
 
-- **`test-backend` y `test-frontend` fallan sin el secret `CI_DOTENV`.** Créalo en *Settings > Secrets
-  and variables > Actions* con el contenido de `.env.example`, cambiando `DB_PASSWORD` por la
-  contraseña del servicio `postgres` de `ci-backend.yml` (`admin`). Son valores de mentira: no pegues
-  tu `.env`. Las pull requests de Dependabot no leen ese secret, así que crea otro igual en *Settings >
-  Secrets and variables > Dependabot*.
+- **`test-backend` y `test-frontend` fallan sin el secret `CI_DOTENV`.** Para crearlo:
+  1. Entra en *Settings > Secrets and variables > Actions*.
+  2. En el apartado **Repository secrets**, pulsa **New repository secret**. No uses *Environment
+     secrets*: los workflows no declaran ningún entorno y no lo leerían.
+  3. En **Name**, escribe `CI_DOTENV`.
+  4. En **Secret**, pega el contenido entero de `.env.example` y cambia el valor de `DB_PASSWORD` por
+     `admin`, la contraseña del servicio `postgres` de `ci-backend.yml`. Son valores de mentira: no
+     pegues tu `.env`.
+  5. Pulsa **Add secret** y relanza los jobs que fallaron desde la pestaña *Actions*, con **Re-run
+     failed jobs**.
+
+  Las pull requests de Dependabot no leen ese secret: repite los pasos en *Settings > Secrets and
+  variables > Dependabot*.
 - **`security.yml` falla si el repositorio no tiene *code scanning*.** Es gratis en los repositorios
   públicos; en los privados forma parte de GitHub Code Security, que es de pago. Si el tuyo es privado
   y no lo tienes, desactiva el workflow en la pestaña *Actions* hasta que lo publiques.
