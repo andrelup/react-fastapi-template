@@ -2,7 +2,7 @@
 
 react-fastapi-template es una **plantilla de proyecto** full-stack compartida con la comunidad: puedes usarla para lo que quieras, también en producción (antes, lee [Uso en producción](#uso-en-producción)). Trae la autenticación y un catálogo genérico (artículos, colecciones y etiquetas) resueltos de punta a punta. El catálogo es un dominio de ejemplo, pensado para borrarlo: lo que se lleva de aquí es la arquitectura, las convenciones y el andamiaje, no el dominio.
 
-Es un **monorepo** con el backend y el frontend juntos, preparado para trabajar con agentes de Claude Code: subagentes, skills y un `CLAUDE.md` por capa. Aunque ambos conviven en el mismo repositorio, se **despliegan por separado**.
+Es un **monorepo** con el backend y el frontend juntos, preparado para trabajar con agentes de Claude Code: subagentes, skills y un `CLAUDE.md` por capa (ver [Cómo se desarrolla](#cómo-se-desarrolla)). Aunque ambos conviven en el mismo repositorio, se **despliegan por separado**.
 
 ## Funcionalidades
 
@@ -42,12 +42,82 @@ react-fastapi-template/
 ├── backend/          # API REST — Python 3.12, FastAPI, Arquitectura Hexagonal
 ├── frontend/         # SPA — React 18, TypeScript, Bulletproof React Architecture
 ├── infra/            # Docker Compose — PostgreSQL 16 (dev) + stack de produccion
-├── .claude/          # Subagentes y slash commands
+├── .claude/          # Subagentes y skills de Claude Code
 ├── .github/          # GitHub Actions workflows
 └── Makefile          # Comandos unificados del proyecto
 ```
 
 Cada subdirectorio (`backend/`, `frontend/`) tiene su propio `README.md` y `CLAUDE.md` con las convenciones específicas de su stack. Este documento recoge únicamente la información global compartida.
+
+## Cómo se desarrolla
+
+La forma de trabajar es parte de la plantilla, igual que la arquitectura: cada cambio empieza en una
+issue, lo implementan agentes de Claude Code con reglas escritas en el repo, y una persona lo revisa
+y decide el merge.
+
+### De la issue al merge
+
+1. **Issue.** Es la especificación: qué problema hay, qué tareas lo resuelven y un criterio de
+   aceptación que pueda comprobar alguien que no ha escrito el código.
+2. **Rama vinculada.** `gh issue develop <n> --checkout` la crea desde `develop` y la deja enlazada a
+   la issue.
+3. **Implementación, tests y revisión, cada cosa con un agente distinto.** Quien escribe el código no
+   escribe sus tests: el agente de tests parte del criterio de aceptación, no de la implementación.
+   Si un test descubre un fallo, se queda en rojo hasta que se corrige el código. Después, un agente
+   revisor, que solo puede leer, repasa el resultado.
+4. **Pull request contra `develop`, con `Closes #<n>`.** Esa línea la une a la issue. El CI ejecuta
+   los linters, los tipos y los tests de la parte que cambia, y el análisis de seguridad.
+5. **Merge.** Lo hace siempre una persona, nunca un agente, por muy en verde que esté el CI. Al
+   mergear, GitHub cierra la issue.
+
+El detalle, con el formato de las issues y de los commits, está en la
+[guía de contribución](CONTRIBUTING.md) (en inglés).
+
+### Qué va en cada `CLAUDE.md`
+
+Un `CLAUDE.md` son las instrucciones que Claude Code lee antes de trabajar. Hay tres, y cada regla
+vive en uno solo:
+
+| Fichero | Qué contiene |
+| ------- | ------------ |
+| [`CLAUDE.md`](CLAUDE.md) | Lo que vale para todo el repo: idioma, Git y flujo de issues, reparto entre agentes, Docker, secretos, CI, y el mapa que dice qué documento de `docs/` leer para cada tarea |
+| [`backend/CLAUDE.md`](backend/CLAUDE.md) | Lo propio del backend: la arquitectura hexagonal y sus reglas, tests, migraciones y logging |
+| [`frontend/CLAUDE.md`](frontend/CLAUDE.md) | Lo propio del frontend: Bulletproof React y sus reglas, estilos, cliente de la API, rutas y tests |
+
+Están separados porque Claude Code carga el de la raíz al empezar y los de las subcarpetas solo
+cuando trabaja en ellas: un cambio en el backend no gasta contexto en reglas de React. Por el mismo
+motivo, el detalle largo está en [`docs/`](docs/README.md) y se lee solo el documento que hace falta.
+
+### Agentes y skills
+
+Los **subagentes** (`.claude/agents/`) son especialistas a los que Claude Code delega una parte del
+trabajo:
+
+| Agente | Qué hace |
+| ------ | -------- |
+| `fastapi-expert` | Escribe el código de producción del backend |
+| `backend-tester` | Escribe y ejecuta los tests del backend (pytest) |
+| `backend-reviewer` | Revisa la seguridad, la arquitectura y los tests del backend; solo lectura |
+| `postgres-expert` | Esquema, migraciones, consultas y el PostgreSQL de desarrollo |
+| `db-seeder` | Mantiene el script de datos de desarrollo, `backend/seed.py` |
+| `swagger-documenter` | Completa la documentación OpenAPI de los endpoints |
+| `react-expert` | Escribe el código de producción del frontend |
+| `frontend-tester` | Escribe y ejecuta los tests del frontend (Vitest y Playwright) |
+| `frontend-reviewer` | Revisa la arquitectura, la accesibilidad, los estilos y los tests del frontend; solo lectura |
+| `code-quality-expert` | Configura y arregla linters, formateadores, tipos y hooks de pre-commit |
+| `docs-writer` | Escribe la documentación y comprueba cada afirmación contra el código |
+| `github-actions-expert` | Workflows de CI y todo lo que hay en `.github/` |
+| `docker-expert` | Dockerfiles y Docker Compose |
+
+Las **skills** (`.claude/skills/`) son procedimientos. Claude Code las usa cuando la tarea encaja, y
+también se pueden pedir por su nombre, por ejemplo `/commit`:
+
+| Skill | Qué hace |
+| ----- | -------- |
+| `add-feature` | Guía para añadir una entidad o funcionalidad de punta a punta, backend y frontend |
+| `issue` | Crea issues con la estructura del repo |
+| `commit` | Agrupa los cambios en commits atómicos con Conventional Commits |
+| `modern-web-guidance` | Consulta buenas prácticas web actuales antes de escribir interfaz |
 
 ## Stack tecnológico
 
