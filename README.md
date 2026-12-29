@@ -168,8 +168,9 @@ repositorio original. Hasta que lo configures, es normal ver el CI en rojo desde
   5. Pulsa **Add secret** y relanza los jobs que fallaron desde la pestaña *Actions*, con **Re-run
      failed jobs**.
 
-  Las pull requests de Dependabot no leen ese secret: repite los pasos en *Settings > Secrets and
-  variables > Dependabot*.
+  Las pull requests de Dependabot no leen los secrets de *Actions*, ni aunque relances tú sus jobs.
+  Para que pasen, crea otro secret **con el mismo nombre, `CI_DOTENV`, y el mismo contenido**, pero en
+  otra pantalla: *Settings > Secrets and variables > Dependabot*.
 - **`security.yml` falla si el repositorio no tiene *code scanning*.** Es gratis en los repositorios
   públicos; en los privados forma parte de GitHub Code Security, que es de pago. Si el tuyo es privado
   y no lo tienes, desactiva el workflow en la pestaña *Actions* hasta que lo publiques.
