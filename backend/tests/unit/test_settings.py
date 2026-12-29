@@ -1,11 +1,17 @@
 """Unit tests for Settings: required values, parsing and database_url composition."""
 
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from src.config.settings import Settings
+from src.config.settings import Settings, describe_configuration_error, load_settings
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 # Every value Settings refuses to default: the addresses and the secrets.
 # Distinctive strings, so a test can tell whether an error message echoes them.
@@ -29,6 +35,15 @@ def settings_without(field: str) -> Settings:
     """Build Settings with every required value except `field`."""
     values = {name: value for name, value in _REQUIRED.items() if name != field}
     return Settings(_env_file=None, **values)  # type: ignore[call-arg]
+
+
+def validation_error_for(monkeypatch: pytest.MonkeyPatch, **values: Any) -> ValidationError:
+    """The error Settings raises when `values` is everything it can read."""
+    for field in Settings.model_fields:
+        monkeypatch.delenv(field.upper(), raising=False)
+    with pytest.raises(ValidationError) as exc_info:
+        Settings(_env_file=None, **values)  # type: ignore[call-arg]
+    return exc_info.value
 
 
 def test_database_url_composed_from_discrete_fields() -> None:
@@ -174,3 +189,132 @@ def test_env_file_is_resolved_to_the_monorepo_root_absolutely() -> None:
     # Its parent is the monorepo root: it holds the Makefile and the backend/ dir.
     assert (env_file.parent / "Makefile").is_file()
     assert (env_file.parent / "backend").is_dir()
+
+
+def test_describe_configuration_error_without_env_file_names_all_missing_and_how_to_create_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    error = validation_error_for(monkeypatch)
+    env_file = tmp_path / ".env"
+
+    # Act
+    message = describe_configuration_error(error, env_file)
+
+    # Assert - names as they are written in a .env file
+    for field in _REQUIRED:
+        assert field.upper() in message
+    assert f"There is no {env_file}" in message
+    assert ".env.example" in message
+
+
+def test_describe_configuration_error_with_incomplete_env_file_says_to_fix_it_there(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    values = {name: value for name, value in _REQUIRED.items() if name != "jwt_secret_key"}
+    error = validation_error_for(monkeypatch, **values)
+    env_file = tmp_path / ".env"
+    env_file.touch()
+
+    # Act
+    message = describe_configuration_error(error, env_file)
+
+    # Assert
+    assert "JWT_SECRET_KEY" in message
+    assert "DB_PASSWORD" not in message
+    assert f"Fix them in {env_file}" in message
+    assert "There is no" not in message
+
+
+def test_describe_configuration_error_never_contains_configured_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange - one invalid value, one missing, and secrets that are fine
+    values = {**_REQUIRED, "db_port": "not-a-port-value"}
+    del values["db_host"]
+    error = validation_error_for(monkeypatch, **values)
+
+    # Act
+    message = describe_configuration_error(error, tmp_path / ".env")
+
+    # Assert
+    assert "DB_HOST" in message
+    assert "DB_PORT" in message
+    for value in values.values():
+        assert str(value) not in message
+
+
+def test_load_settings_when_configuration_is_incomplete_exits_with_the_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange - neither the process env nor any .env file provides a value
+    for field in Settings.model_fields:
+        monkeypatch.delenv(field.upper(), raising=False)
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+
+    # Act
+    with pytest.raises(SystemExit) as exc_info:
+        load_settings()
+
+    # Assert - a string code is printed to stderr and exits with status 1
+    assert isinstance(exc_info.value.code, str)
+    assert "DB_PASSWORD" in exc_info.value.code
+    assert exc_info.value.__suppress_context__ is True
+
+
+@pytest.mark.parametrize(
+    "command",
+    [["-m", "src.config.settings"], ["-m", "alembic", "upgrade", "head"]],
+    ids=["backend", "migrations"],
+)
+@pytest.mark.parametrize("has_env_file", [False, True], ids=["no-env-file", "incomplete-env-file"])
+def test_startup_when_configuration_is_incomplete_stops_without_traceback(
+    command: list[str], has_env_file: bool, tmp_path: Path
+) -> None:
+    # Arrange - a copy of the backend, so the root .env it resolves is
+    # tmp_path/.env and never the developer's one.
+    backend = tmp_path / "backend"
+    ignore = shutil.ignore_patterns("__pycache__")
+    shutil.copytree(_BACKEND_DIR / "src", backend / "src", ignore=ignore)
+    shutil.copytree(_BACKEND_DIR / "alembic", backend / "alembic", ignore=ignore)
+    shutil.copy(_BACKEND_DIR / "alembic.ini", backend)
+    env_file = tmp_path / ".env"
+    if has_env_file:
+        env_file.write_text(
+            "DB_PASSWORD=file-db-password\nJWT_SECRET_KEY=file-jwt-secret\n"
+            "DB_PORT=not-a-port-value\n",
+            encoding="utf-8",
+        )
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name.lower() not in Settings.model_fields and name != "PYTHONPATH"
+    }
+
+    # Act
+    result = subprocess.run(  # noqa: S603 - fixed arguments, this interpreter
+        [sys.executable, *command],
+        cwd=backend,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+    # Assert
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "Traceback" not in output
+    assert "Invalid configuration" in output
+    for variable in ("DB_HOST", "CORS_ALLOWED_ORIGINS"):
+        assert variable in output
+    if has_env_file:
+        assert f"Fix them in {env_file}" in output
+        assert "DB_PORT" in output
+        for value in ("file-db-password", "file-jwt-secret", "not-a-port-value"):
+            assert value not in output
+    else:
+        assert f"There is no {env_file}" in output
+        assert "DB_PASSWORD" in output
+        assert "JWT_SECRET_KEY" in output

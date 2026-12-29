@@ -94,9 +94,10 @@ dev:
 	@echo   make dev-front    SPA en http://localhost:3000
 
 ## dev-back: backend en el host con hot reload, contra la PostgreSQL de Docker.
-## Requiere `make setup` (o al menos `make dev`) hecho antes.
+## Requiere `make setup` (o al menos `make dev`) hecho antes. Comprueba antes la
+## configuracion: con --reload, uvicorn no termina si la aplicacion no arranca.
 dev-back:
-	cd backend && $(BACKEND_PYTHON) -m uvicorn src.main:app --reload --port 8000
+	cd backend && $(BACKEND_PYTHON) -m src.config.settings && $(BACKEND_PYTHON) -m uvicorn src.main:app --reload --port 8000
 
 ## dev-front: frontend en el host con hot reload (Vite, puerto 3000).
 dev-front:
