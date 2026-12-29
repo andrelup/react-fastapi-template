@@ -152,6 +152,26 @@ Las dos opciones son independientes, cada una se aplica una sola vez y el script
 cambios pendientes: revisa el resultado con `git diff` y confírmalo. En Windows, lánzalo desde Git
 Bash.
 
+### Qué configurar en GitHub al estrenar el repositorio
+
+**Use this template** copia los ficheros, pero no los secrets, las etiquetas ni los ajustes del
+repositorio original. Hasta que lo configures, es normal ver el CI en rojo desde el primer push:
+
+- **`test-backend` y `test-frontend` fallan sin el secret `CI_DOTENV`.** Créalo en *Settings > Secrets
+  and variables > Actions* con el contenido de `.env.example`, cambiando `DB_PASSWORD` por la
+  contraseña del servicio `postgres` de `ci-backend.yml` (`admin`). Son valores de mentira: no pegues
+  tu `.env`. Las pull requests de Dependabot no leen ese secret, así que crea otro igual en *Settings >
+  Secrets and variables > Dependabot*.
+- **`security.yml` falla si el repositorio no tiene *code scanning*.** Es gratis en los repositorios
+  públicos; en los privados forma parte de GitHub Code Security, que es de pago. Si el tuyo es privado
+  y no lo tienes, desactiva el workflow en la pestaña *Actions* hasta que lo publiques.
+- **La rama `main` no existe** si no marcaste *Include all branches*: solo se copia `develop`. Créala
+  antes del primer escaneo mensual, que analiza las dos ramas y falla si falta una.
+- **Dependabot abre sus pull requests nada más crear el repositorio**, una por dependencia y hasta
+  cinco por ecosistema. Si no las quieres todavía, borra `.github/dependabot.yml`. Si las quieres, crea
+  las etiquetas `backend`, `frontend` y `CI/CD`: sin ellas, Dependabot avisa en cada una de que no
+  existen.
+
 ### Getting started (un solo comando)
 
 ```bash

@@ -116,6 +116,10 @@ Rules:
    is required by the entry type and `navigation.test.ts` checks that every Sidebar entry has a
    mobile place; `navigation-parity.test.tsx` is only a backstop that fails if a surface stops
    rendering from the config.
+5. Expect red tests after adding an entry: `navigation.test.ts` pins the groups and the tabs, and
+   the tests of the surface that shows it (`MobileTabBar.test.tsx`, `Sidebar.test.tsx`,
+   `MobileAccountDrawer.test.tsx`) may pin what it lists. That is on purpose, so the navigation
+   never changes by accident. `frontend-tester` updates them, in the implementation commit.
 
 ---
 
