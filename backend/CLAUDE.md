@@ -1,6 +1,6 @@
 # fastapi-template Backend — Hexagonal Architecture
 
-REST API template. It ships the authentication slice end to end, plus a neutral example catalogue (`items`, `collections`, `tags`) that exists so the template has something to demonstrate and can be deleted from a generated project. `Item` is built end to end (domain, port, service, repository, schemas, router); `Collection` is still ORM-only (issue #37). This CLAUDE.md complements the monorepo root CLAUDE.md.
+REST API template. It ships the authentication slice end to end, plus a neutral example catalogue (`items`, `collections`, `tags`) that exists so the template has something to demonstrate and can be deleted from a generated project. `Item`, `Collection` and `Tag` are all built end to end (domain, port, service, repository, schemas, router); `Tag` only lists and creates. This CLAUDE.md complements the monorepo root CLAUDE.md.
 
 ## Documentation
 
@@ -21,8 +21,8 @@ The documentation map lives in the monorepo root CLAUDE.md. Open only the docume
 ## Hexagonal Architecture (Ports & Adapters)
 
 This is the tree **as it stands today**, not an aspirational one. It is thin on purpose: the
-template ships authentication end to end, and of the example catalogue only `Item` is a full
-vertical slice — `Collection` and `Tag` are still ORM models alone.
+template ships authentication end to end, plus the example catalogue, whose three resources
+(`Item`, `Collection` and `Tag`) cross every layer.
 
 ```
 backend/
@@ -30,14 +30,14 @@ backend/
 │   ├── domain/                    # CORE — pure business logic, no external dependencies
 │   │   ├── models/                # Domain entities (dataclasses)
 │   │   │   ├── user.py
-│   │   │   └── example/item.py    # Item — the example catalogue's hub resource
+│   │   │   └── example/           # item.py (the catalogue's hub), collection.py, tag.py
 │   │   ├── ports/                 # Interfaces (Protocol classes) exposed by the domain
 │   │   │   ├── repositories.py    # Persistence ports (UserRepository)
 │   │   │   ├── services.py        # External service ports (PasswordHasher, TokenService)
-│   │   │   └── example/repositories.py       # ItemRepository
+│   │   │   └── example/repositories.py       # ItemRepository, CollectionRepository, TagRepository
 │   │   ├── services/              # Use cases / business logic
 │   │   │   ├── auth_service.py
-│   │   │   └── example/item_service.py       # Item use cases + the authorization matrix
+│   │   │   └── example/           # item_service.py, collection_service.py, tag_service.py
 │   │   └── exceptions.py          # Domain exceptions (UnauthorizedError, ForbiddenError, ...)
 │   │
 │   ├── adapters/                  # ADAPTERS — concrete implementations of the ports
@@ -45,11 +45,11 @@ backend/
 │   │   │   ├── api/               # FastAPI routes
 │   │   │   │   ├── auth_router.py
 │   │   │   │   ├── health_router.py
-│   │   │   │   └── example/item_router.py    # /items — listing, search and CRUD
+│   │   │   │   └── example/          # item_router.py, collection_router.py, tag_router.py
 │   │   │   ├── schemas/           # Pydantic schemas (API request/response)
 │   │   │   │   ├── auth_schemas.py
 │   │   │   │   ├── common.py      # Generic ApiResponse + error_responses()
-│   │   │   │   └── example/item_schemas.py   # One schema per operation
+│   │   │   │   └── example/          # item_, collection_ and tag_schemas.py: one schema per operation
 │   │   │   └── middleware/
 │   │   │       ├── auth.py                # NOT middleware: the get_current_user dependency
 │   │   │       ├── logging.py             # RequestLoggingMiddleware (request_id, duration_ms)
@@ -62,7 +62,9 @@ backend/
 │   │       │   │   ├── item.py                # ItemORM — name, category, owner_id, version
 │   │       │   │   ├── item_repository.py     # Implements ItemRepository
 │   │       │   │   ├── collection.py          # CollectionORM + item_collections association table
-│   │       │   │   └── tag.py                 # TagORM + item_tags association table
+│   │       │   │   ├── collection_repository.py  # Implements CollectionRepository
+│   │       │   │   ├── tag.py                 # TagORM + item_tags association table
+│   │       │   │   └── tag_repository.py      # Implements TagRepository
 │   │       │   ├── user_repository.py
 │   │       │   └── database.py                # Engine, session factory, get_db_session
 │   │       ├── security/          # Implementations of the service ports
@@ -88,7 +90,8 @@ backend/
 ├── alembic.ini
 ├── pyproject.toml
 ├── Dockerfile
-└── seed.py
+├── seed.py                        # Development accounts and their roles
+└── seed_example.py                # Sample catalogue data
 ```
 
 Everything belonging to the example catalogue lives in an `example/` folder **inside its own
@@ -96,7 +99,7 @@ layer**, never in one folder cutting across layers: the layer structure is the a
 `example/` is only a removability marker inside it. The dependency runs example → template, never
 the other way, which is why `ItemORM` points at `users` with a bare foreign key and no
 `relationship()`. Removing the sample domain is a `rm -rf` of those folders plus the marked import
-in `alembic/env.py`, the `include_router` in `main.py` and the two providers in `container.py` —
+in `alembic/env.py`, the three `include_router` calls in `main.py` and the catalogue's providers in `container.py` —
 the full list is in `docs/the-example-domain.md`.
 
 Note: `.pre-commit-config.yaml` lives at the **monorepo root** (git hooks are per-repository); the backend hooks filter with `files: ^backend/`.

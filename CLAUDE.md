@@ -70,17 +70,18 @@ Skills in `.claude/skills/`: `add-feature` (a slice end to end), `commit`, `issu
 
 ### Issue-driven workflow
 
-Every task originates from a GitHub issue. Always link the work back to the issue so closing it also closes the PR and deletes the branch automatically:
+Every task originates from a GitHub issue. Always link the work back to the issue, so that merging the PR closes the issue:
 
 - Create the feature branch from the issue (e.g. `gh issue develop <issue-number> --checkout`) so the branch is linked to the issue; it starts from `develop`
-- When opening the PR against `develop`, link it to the issue with a closing keyword in the PR body (`Closes #<issue-number>`) so merging the PR closes the issue, and closing the issue removes the associated PR and branch. GitHub only closes issues from a PR merged into the default branch, which is one reason `develop` is the default
+- When opening the PR against `develop`, link it to the issue with a closing keyword in the PR body (`Closes #<issue-number>`) so merging the PR closes the issue. It does not work the other way round: closing an issue by hand touches neither its PR nor its branch. GitHub only closes issues from a PR merged into the default branch, which is one reason `develop` is the default
 
 ### Merging is the user's job — never the agent's
 
 **An agent must never merge a pull request or a branch.** No `gh pr merge`, no `git merge`, no
 `gh pr merge --auto`, no merge through the API or the web UI, whatever the reason and however green
-the checks are. The same goes for deleting the branch or the worktree afterwards: they are the
-reviewer's evidence and they stay until the user says otherwise.
+the checks are. The same goes for deleting the branch or the worktree: they are the
+reviewer's evidence, and an agent leaves them alone until the user says otherwise. This repo has
+*Automatically delete head branches* on, so GitHub deletes a PR's branch when the user merges it there.
 
 The reason is not stylistic: **the user reviews the code before it enters `develop`, and again
 before each batch enters `main`**, and a merge performed by the agent takes that review away.
