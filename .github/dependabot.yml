@@ -1,6 +1,6 @@
 # Dependabot: actualizaciones de versión de los tres ecosistemas del monorepo.
 #
-# Sin `groups` a propósito: las dependencias directas se actualizan de una en
+# Sin `groups` a propósito, salvo `codeql-action`: las dependencias directas se actualizan de una en
 # una, una PR por dependencia, y cada cambio se revisa por separado
 # (docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md). Las
 # indirectas, como los paquetes del sistema de las imágenes base, no se siguen
@@ -46,3 +46,10 @@ updates:
       - CI/CD
     commit-message:
       prefix: ci
+    # `init`, `analyze` y `upload-sarif` son una sola dependencia repartida en
+    # tres acciones: CodeQL falla si `init` y `analyze` no llevan la misma
+    # versión, así que una PR por acción saldría siempre en rojo.
+    groups:
+      codeql-action:
+        patterns:
+          - github/codeql-action/*
