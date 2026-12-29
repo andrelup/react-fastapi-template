@@ -94,10 +94,14 @@ index 7fb3e5d..dfc8441 100644
 -
  ## preview: levanta en local el stack completo con las imagenes de produccion
 diff --git a/README.md b/README.md
-index 9947502..7a61d6d 100644
+index c02b8a1..f9c8dff 100644
 --- a/README.md
 +++ b/README.md
-@@ -97,31 +97,14 @@ make setup
+@@ -101,3 +101,2 @@ trabajo:
+ | `postgres-expert` | Esquema, migraciones, consultas y el PostgreSQL de desarrollo |
+-| `db-seeder` | Mantiene el script de datos de desarrollo, `backend/seed.py` |
+ | `swagger-documenter` | Completa la documentación OpenAPI de los endpoints |
+@@ -167,31 +166,14 @@ make setup
  5. Engancha los hooks de `pre-commit` en `.git/hooks/pre-commit`.
 -6. Levanta PostgreSQL en Docker, aplica las migraciones de Alembic y carga los datos de ejemplo.
 +6. Levanta PostgreSQL en Docker y aplica las migraciones de Alembic.
@@ -137,11 +141,11 @@ index 9947502..7a61d6d 100644
 +proyecto no cierre el registro abierto
 +([0003-roles-y-registro-abierto.md](./docs/adr/0003-roles-y-registro-abierto.md)).
  
-@@ -197,3 +180,2 @@ Todos los comandos se ejecutan desde la raíz del monorepo y solo prueban o ejec
+@@ -267,3 +249,2 @@ Todos los comandos se ejecutan desde la raíz del monorepo y solo prueban o ejec
  | `make migrate`    | `alembic upgrade head`                          |
 -| `make seed`       | Script de seed de datos                          |
  | `make build`      | Build de las imágenes Docker de ambos proyectos, sin arrancarlas; `ENV=staging` usa el `.env.staging` |
-@@ -424,4 +406,2 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
+@@ -494,4 +475,2 @@ consecuencias, como recoge la [licencia MIT](LICENSE).
  - **Decide si `/docs` y `/openapi.json` son públicos.** Lo son por defecto.
 -- **No ejecutes `make seed`** contra una base real: crea cuentas con una
 -  contraseña conocida.

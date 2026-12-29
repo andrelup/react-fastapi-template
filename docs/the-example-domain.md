@@ -149,7 +149,7 @@ tests are done by `backend-tester` / `frontend-tester`; the rest, by the impleme
     without this step.
 20. `backend/pyproject.toml` — drop `faker` from the dev extra and `seed.py` from
     `[tool.coverage.run] omit`. Delete `.claude/agents/db-seeder.md`, whose only job is that file,
-    and its entry in the root `CLAUDE.md`, and drop `make seed` from the prose that mentions it
+    and its entries in the root `CLAUDE.md` and the root `README.md`, and drop `make seed` from the prose that mentions it
     (`git grep -n "make seed"`), the «Credenciales de desarrollo» section of the root `README.md`
     included.
 21. `frontend/e2e/tests/auth.spec.ts` — it logs in as `viewer@example.com`, a seeded account. Make

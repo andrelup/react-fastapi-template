@@ -9,7 +9,7 @@ react-fastapi-template/
 ├── backend/          # REST API — Python 3.12, FastAPI, Hexagonal Architecture
 ├── frontend/         # SPA — React 18, TypeScript, Bulletproof React Architecture
 ├── infra/            # Docker Compose — PostgreSQL 16 (dev) + production stack
-├── .claude/          # Subagents and slash commands
+├── .claude/          # Subagents and skills
 ├── .github/          # GitHub Actions workflows
 └── Makefile          # Unified project commands
 ```
