@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote_plus
 
-from pydantic import Field, StringConstraints, field_validator
+from pydantic import Field, StringConstraints, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # The single monorepo-root .env is the source of truth for configuration.
@@ -77,5 +77,30 @@ class Settings(BaseSettings):
         )
 
 
-# mypy can't know that the required fields (addresses and secrets) arrive via .env at runtime.
-settings = Settings()  # type: ignore[call-arg]
+def describe_configuration_error(error: ValidationError, env_file: Path) -> str:
+    """Explain an incomplete configuration: which variables fail and where to fix them.
+
+    Only each variable's name and pydantic's reason are used, never its value:
+    the configuration holds the database password and the JWT secret.
+    """
+    problems = [f"  - {str(item['loc'][0]).upper()}: {item['msg']}" for item in error.errors()]
+    if env_file.is_file():
+        hint = f"Fix them in {env_file}. Every required variable is in .env.example."
+    else:
+        hint = (
+            f"There is no {env_file}. Create it with `make setup`, or copy .env.example to .env, "
+            "or set the variables in the environment."
+        )
+    return "\n".join(["Invalid configuration, the backend cannot start:", *problems, hint])
+
+
+def load_settings() -> Settings:
+    """Build the settings, or stop the process with a readable message instead of a traceback."""
+    try:
+        # mypy can't know that the required fields (addresses and secrets) arrive via .env.
+        return Settings()  # type: ignore[call-arg]
+    except ValidationError as error:
+        raise SystemExit(describe_configuration_error(error, _ROOT_ENV_FILE)) from None
+
+
+settings = load_settings()
