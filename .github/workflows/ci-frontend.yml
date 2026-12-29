@@ -37,7 +37,7 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Falla pronto si `engines.node` o el ARG del Dockerfile se desvían de
       # `.nvmrc`, la fuente de la versión de Node.
@@ -89,7 +89,7 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
         uses: actions/setup-node@v4
