@@ -133,7 +133,9 @@ run anyway. Run the tests locally and say so in the PR description.
 Every week Dependabot proposes the updates for the three ecosystems: pip for the backend, npm for
 the frontend and the GitHub Actions actions. It opens **one PR per dependency**, without grouping
 them, because direct dependencies are updated one at a time and each change is reviewed (see
-[ADR 0010](docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md), in Spanish).
+[ADR 0010](docs/adr/0010-dependencias-directas-y-paquetes-del-sistema.md), in Spanish). The one
+exception is `github/codeql-action`: its three actions are one dependency and only work on the same
+version, so they come together in a single PR.
 
 If your change needs a new library, add it with a pinned version to `backend/pyproject.toml` or
 to `frontend/package.json` (with its `package-lock.json`), and explain in the PR why it is

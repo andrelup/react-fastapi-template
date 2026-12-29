@@ -6,7 +6,7 @@ any other side effect.
 
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import quote_plus
+from urllib.parse import quote
 
 from pydantic import Field, StringConstraints, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -72,7 +72,7 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         """Async SQLAlchemy URL built from the discrete DB_* variables."""
         return (
-            f"postgresql+asyncpg://{self.db_username}:{quote_plus(self.db_password)}"
+            f"postgresql+asyncpg://{self.db_username}:{quote(self.db_password, safe='')}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}"
         )
 
