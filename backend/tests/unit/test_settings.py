@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import make_url
 from src.config.settings import Settings, describe_configuration_error, load_settings
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -44,6 +45,33 @@ def validation_error_for(monkeypatch: pytest.MonkeyPatch, **values: Any) -> Vali
     with pytest.raises(ValidationError) as exc_info:
         Settings(_env_file=None, **values)  # type: ignore[call-arg]
     return exc_info.value
+
+
+def run_in_backend_copy(
+    arguments: list[str], tmp_path: Path, variables: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run this interpreter in a copy of the backend, configured only by `variables`.
+
+    The root .env the copy resolves is tmp_path/.env, never the developer's one.
+    """
+    backend = tmp_path / "backend"
+    ignore = shutil.ignore_patterns("__pycache__")
+    shutil.copytree(_BACKEND_DIR / "src", backend / "src", ignore=ignore)
+    shutil.copytree(_BACKEND_DIR / "alembic", backend / "alembic", ignore=ignore)
+    shutil.copy(_BACKEND_DIR / "alembic.ini", backend)
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name.lower() not in Settings.model_fields and name != "PYTHONPATH"
+    }
+    return subprocess.run(  # noqa: S603 - fixed arguments, this interpreter
+        [sys.executable, *arguments],
+        cwd=backend,
+        env={**environment, **(variables or {})},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 def test_database_url_composed_from_discrete_fields() -> None:
@@ -263,6 +291,44 @@ def test_load_settings_when_configuration_is_incomplete_exits_with_the_message(
     assert exc_info.value.__suppress_context__ is True
 
 
+# Runs the real `alembic upgrade head --sql` and prints the URL env.py hands to
+# Alembic, which offline mode otherwise never shows.
+_ALEMBIC_OFFLINE_PRINTING_URL = """
+from alembic.config import main
+from alembic.runtime.environment import EnvironmentContext
+
+configure = EnvironmentContext.configure
+
+
+def printing_configure(self, *args, **kwargs):
+    print("URL=" + kwargs["url"])
+    configure(self, *args, **kwargs)
+
+
+EnvironmentContext.configure = printing_configure
+main(["upgrade", "head", "--sql"])
+"""
+
+
+@pytest.mark.parametrize(
+    "password", ["p@ss%word", "pass word"], ids=["percent-encoded", "with-space"]
+)
+def test_migrations_when_password_has_special_chars_receive_the_original_password(
+    password: str, tmp_path: Path
+) -> None:
+    # Arrange - offline mode, so no database is needed
+    variables = {name.upper(): str(value) for name, value in _REQUIRED.items()}
+    variables["DB_PASSWORD"] = password
+
+    # Act
+    result = run_in_backend_copy(["-c", _ALEMBIC_OFFLINE_PRINTING_URL], tmp_path, variables)
+
+    # Assert
+    assert result.returncode == 0, result.stderr
+    url = next(line for line in result.stdout.splitlines() if line.startswith("URL="))
+    assert make_url(url.removeprefix("URL=")).password == password
+
+
 @pytest.mark.parametrize(
     "command",
     [["-m", "src.config.settings"], ["-m", "alembic", "upgrade", "head"]],
@@ -272,13 +338,7 @@ def test_load_settings_when_configuration_is_incomplete_exits_with_the_message(
 def test_startup_when_configuration_is_incomplete_stops_without_traceback(
     command: list[str], has_env_file: bool, tmp_path: Path
 ) -> None:
-    # Arrange - a copy of the backend, so the root .env it resolves is
-    # tmp_path/.env and never the developer's one.
-    backend = tmp_path / "backend"
-    ignore = shutil.ignore_patterns("__pycache__")
-    shutil.copytree(_BACKEND_DIR / "src", backend / "src", ignore=ignore)
-    shutil.copytree(_BACKEND_DIR / "alembic", backend / "alembic", ignore=ignore)
-    shutil.copy(_BACKEND_DIR / "alembic.ini", backend)
+    # Arrange
     env_file = tmp_path / ".env"
     if has_env_file:
         env_file.write_text(
@@ -286,21 +346,9 @@ def test_startup_when_configuration_is_incomplete_stops_without_traceback(
             "DB_PORT=not-a-port-value\n",
             encoding="utf-8",
         )
-    environment = {
-        name: value
-        for name, value in os.environ.items()
-        if name.lower() not in Settings.model_fields and name != "PYTHONPATH"
-    }
 
     # Act
-    result = subprocess.run(  # noqa: S603 - fixed arguments, this interpreter
-        [sys.executable, *command],
-        cwd=backend,
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+    result = run_in_backend_copy(command, tmp_path)
 
     # Assert
     output = result.stdout + result.stderr
